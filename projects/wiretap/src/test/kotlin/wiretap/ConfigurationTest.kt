@@ -11,16 +11,16 @@ import wiretap.util.logging.ActivityStatusLevel
 class ConfigurationTest {
     @Test
     fun configuresDiagnosticLogger() {
-        val previous = Configuration.diagnosticLogger
+        val previous = Configuration.default
         val adapter = CapturingActivityLogger()
 
         try {
             val configured = Configuration.logDiagnosticsWith(adapter)
 
-            assertSame(Configuration, configured)
-            assertSame(adapter, Configuration.diagnosticLogger)
+            assertSame(Configuration.default, configured)
+            assertSame(adapter, Configuration.default.diagnosticLogger)
         } finally {
-            Configuration.logDiagnosticsWith(previous)
+            Configuration.default = previous
         }
     }
 
@@ -32,66 +32,65 @@ class ConfigurationTest {
     }
 
     @Test
-    fun setsDefaultVariant() {
+    fun setsDefaultConfiguration() {
         val previous = Configuration.default
-        val replacement = Configuration.Variant()
+        val replacement = Configuration()
 
         try {
-            val configured = Configuration.setDefault { replacement }
+            Configuration.default = replacement
 
-            assertSame(Configuration, configured)
             assertSame(replacement, Configuration.resolve(ReplacementDefaultActivity()))
         } finally {
-            Configuration.setDefault { previous }
+            Configuration.default = previous
         }
     }
 
     @Test
-    fun addsAndResolvesNamedVariant() {
-        val variant = Configuration.Variant()
+    fun addsAndResolvesNamedConfiguration() {
+        val configuration = Configuration()
 
-        val configured = Configuration.addNamed("compact") { variant }
+        Configuration.register("compact") { configuration }
         val resolved = Configuration.resolve(CompactActivity())
 
-        assertSame(Configuration, configured)
-        assertSame(variant, Configuration["compact"])
-        assertSame(variant, resolved)
+        assertSame(configuration, Configuration["compact"])
+        assertSame(configuration, resolved)
     }
 
     @Test
-    fun resolvesNamedVariantAddedAfterCachedFallback() {
-        val variant = Configuration.Variant()
+    fun resolvesNamedConfigurationAddedAfterCachedFallback() {
+        val configuration = Configuration()
 
         assertSame(Configuration.default, Configuration.resolve(LateActivity()))
 
-        Configuration.addNamed("late") { variant }
+        Configuration.register("late") { configuration }
 
-        assertSame(variant, Configuration.resolve(LateActivity()))
+        assertSame(configuration, Configuration.resolve(LateActivity()))
     }
 
     @Test
-    fun rejectsDuplicateNamedVariant() {
-        Configuration.addNamed("duplicate") { Configuration.Variant() }
+    fun rejectsDuplicateNamedConfiguration() {
+        Configuration.register("duplicate") { Configuration() }
 
         assertFailsWith<IllegalStateException> {
-            Configuration.addNamed("duplicate") { Configuration.Variant() }
+            Configuration.register("duplicate") { Configuration() }
         }
     }
 
     @Test
-    fun fallsBackWhenNamedVariantIsMissing() {
+    fun fallsBackWhenNamedConfigurationIsMissing() {
         val diagnostics = mutableListOf<CapturedLog>()
-        val previous = Configuration.diagnosticLogger
+        val previous = Configuration.default
         val adapter = CapturingActivityLogger(diagnostics)
+        lateinit var fallback: Configuration
 
         val resolved = try {
-            Configuration.logDiagnosticsWith(adapter)
+            fallback = Configuration.logDiagnosticsWith(adapter)
             Configuration.resolve(MisconfiguredActivity())
         } finally {
-            Configuration.logDiagnosticsWith(previous)
+            Configuration.default = previous
         }
 
-        assertSame(Configuration.default, resolved)
+        assertSame(fallback, resolved)
         assertEquals(ActivityStatusLevel.Warning, diagnostics.single().level)
         assertEquals(emptyMap(), diagnostics.single().details)
         assertEquals(

@@ -137,7 +137,7 @@ open class BuzzScope<A : Activity.Buzz>(
 ) : ActivityScope<A>(logger, activity, parent, traceId) {
     override fun setStatus(status: ActivityStatus<A>) {
         if (!activity.setStatus(status)) {
-            Configuration.diagnosticLogger.warnAboutLastStatusOverwrite(activity, status)
+            Configuration.default.diagnosticLogger.warnAboutLastStatusOverwrite(activity, status)
         }
     }
 
@@ -256,7 +256,7 @@ class SnapScope<A : Activity.Snap>(
         if (activity.setStatus(status)) {
             log()
         } else {
-            Configuration.diagnosticLogger.warnAboutLastStatusOverwrite(activity, status)
+            Configuration.default.diagnosticLogger.warnAboutLastStatusOverwrite(activity, status)
         }
     }
 

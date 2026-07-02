@@ -58,7 +58,7 @@ class WiretapTest {
     fun firstLastStatusWinsAndLaterStatusEmitsDiagnostic() {
         val entries = mutableListOf<CapturedLog>()
         val diagnostics = mutableListOf<CapturedLog>()
-        val previous = Configuration.diagnosticLogger
+        val previous = Configuration.default
 
         try {
             Configuration.logDiagnosticsWith(CapturingActivityLogger(diagnostics))
@@ -67,7 +67,7 @@ class WiretapTest {
                 buzz.setStatus(ImportDocument.Fail())
             }
         } finally {
-            Configuration.logDiagnosticsWith(previous)
+            Configuration.default = previous
         }
 
         assertEquals(listOf("Ready", "Okay"), entries.map(::statusCode))

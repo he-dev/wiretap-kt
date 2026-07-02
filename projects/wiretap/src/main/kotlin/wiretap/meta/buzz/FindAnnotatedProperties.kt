@@ -31,7 +31,7 @@ private fun <A : Annotation> findAnnotatedProperties(
             if (property.visibility == KVisibility.PUBLIC) {
                 AnnotatedProperty(annotation, property)
             } else {
-                Configuration.diagnosticLogger.warnAboutNonPublicAnnotatedProperty(annotationType, type, property)
+                Configuration.default.diagnosticLogger.warnAboutNonPublicAnnotatedProperty(annotationType, type, property)
                 null
             }
         }
