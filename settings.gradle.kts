@@ -17,10 +17,8 @@ rootProject.name = "wiretap-kt"
 
 include("wiretap")
 include("wiretap-slf4j")
-include("wiretap-coroutines")
-include("demo")
+include("demo-slf4j")
 
 project(":wiretap").projectDir = file("projects/wiretap")
 project(":wiretap-slf4j").projectDir = file("projects/wiretap-slf4j")
-project(":wiretap-coroutines").projectDir = file("projects/wiretap-coroutines")
-project(":demo").projectDir = file("projects/demo")
+project(":demo-slf4j").projectDir = file("projects/demo-slf4j")
