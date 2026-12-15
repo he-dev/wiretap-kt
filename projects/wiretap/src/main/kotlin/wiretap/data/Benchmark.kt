@@ -5,15 +5,18 @@ import kotlin.time.DurationUnit
 
 class Benchmark {
     private val labels = sortedMapOf<String, Welford>(String.CASE_INSENSITIVE_ORDER)
-    val total = Welford()
+    private var accumulated = Welford()
+
+    @get:Synchronized
+    val total: Welford get() = accumulated
 
     @Synchronized
     operator fun get(label: String): Welford = labels.getValue(label)
 
     @Synchronized
     fun ratio(label: String, relativeTo: String? = null): Double? {
-        val count = this[label].count
-        val base = (relativeTo?.let { this[it] } ?: total).count
+        val count = labels.getValue(label).count
+        val base = (relativeTo?.let { labels.getValue(it) } ?: accumulated).count
         return if (base == 0L) {
             null
         } else {
@@ -27,9 +30,9 @@ class Benchmark {
 
     @Synchronized
     private fun record(label: String?, ms: Double) {
-        total.add(ms)
+        accumulated += ms
         if (label != null) {
-            labels.getOrPut(label) { Welford() }.add(ms)
+            labels[label] = (labels[label] ?: Welford()) + ms
         }
     }
 

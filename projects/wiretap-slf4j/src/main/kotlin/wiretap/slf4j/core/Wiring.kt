@@ -1,10 +1,7 @@
-// Core also has a Wiring.kt in this package. The JVM needs distinct class names.
-@file:JvmName("Slf4jWiringKt")
-
-package wiretap.core
+package wiretap.slf4j.core
 
 import org.slf4j.Logger
-import util.PropertyLogger
+import wiretap.slf4j.util.PropertyLogger
 import wiretap.data.LogEventProperty
 import wiretap.data.LogEventProperty.Companion.Zombie
 

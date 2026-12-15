@@ -8,13 +8,18 @@ import wiretap.core.withActivity
 import wiretap.data.Activity
 import wiretap.data.Baseline
 import wiretap.data.withFormat
-import wiretap.core.init
-import wiretap.core.okay
-import wiretap.core.wired
+import wiretap.slf4j.core.init
+import wiretap.slf4j.core.okay
+import wiretap.slf4j.core.wired
+import wiretap.logback.core.propertyOrDefault
+import wiretap.logback.core.rx
+import wiretap.logback.core.use
 
 private val logger = LoggerFactory.getLogger("wiretap.demo").wired
 
 fun main() = runBlocking {
+    demoLogback()
+
     beginActivity("invoice").use {
         logger.info("Invoice total: {} EUR.", wire("amount" to 123.456, format = "%.2f"))
     }
@@ -37,5 +42,39 @@ fun main() = runBlocking {
         })
 
         logger.okay.info("Finished {} in {} ms.", Activity.About, Activity.DurationMs.withFormat("%04d"))
+    }
+}
+
+private fun demoLogback() {
+    logger.rx.subscribe { event ->
+        println("Outer [${event.loggerName}] ${event.formattedMessage}")
+    }.use {
+        logger.info("Starting import.")
+        importRows()
+        logger.info("Finished import.")
+    }
+    logger.info("Subscription closed.")
+}
+
+private fun importRows() {
+    val subscription = logger.rx
+        .filter { event ->
+            val number = event.propertyOrDefault<Int>("number")
+            number != null && number % 2 == 0
+        }
+        .subscribe { event ->
+            println("Inner [${event.loggerName}] ${event.formattedMessage}")
+        }
+    try {
+        for (number in 1..10) {
+            logger.info("Importing row {}.", wire("number" to number))
+        }
+
+        val row = ""
+        require(row.isNotBlank()) { "Empty row" }
+    } catch (error: IllegalArgumentException) {
+        logger.warn("Skipping row. {}", error.message)
+    } finally {
+        subscription.dispose()
     }
 }

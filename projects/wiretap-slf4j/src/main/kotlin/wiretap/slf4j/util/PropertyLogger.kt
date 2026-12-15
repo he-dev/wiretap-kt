@@ -1,4 +1,4 @@
-package util
+package wiretap.slf4j.util
 
 import org.slf4j.Logger
 import org.slf4j.Marker

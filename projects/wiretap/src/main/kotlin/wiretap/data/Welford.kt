@@ -2,36 +2,30 @@ package wiretap.data
 
 import kotlin.math.sqrt
 
-/** Streaming sample statistics. Durations are measured in milliseconds. */
-class Welford {
-    private var m2 = 0.0
-    @get:Synchronized var count = 0L
-        private set
-    @get:Synchronized var durationMs = 0.0
-        private set
-    @get:Synchronized var meanMs = 0.0
-        private set
+/** Immutable snapshot of sample statistics. Durations are measured in milliseconds. */
+data class Welford(
+    val count: Long = 0L,
+    val durationMs: Double = 0.0,
+    val meanMs: Double = 0.0,
+    private val m2: Double = 0.0,
+) {
+    val variance: Double?
+        get() = if (count < 2) null else m2 / (count - 1)
 
-    @get:Synchronized val variance: Double?
-        get() = if (count < 2) {
-            null
-        } else {
-            m2 / (count - 1)
-        }
     val stdDev: Double? get() = variance?.let(::sqrt)
-    @get:Synchronized val throughputMs: Double
-        get() = if (durationMs > 0) {
-            count / durationMs
-        } else {
-            0.0
-        }
 
-    @Synchronized
-    internal fun add(ms: Double) {
-        durationMs += ms
-        count++
+    val throughputMs: Double
+        get() = if (durationMs > 0) count / durationMs else 0.0
+
+    operator fun plus(ms: Double): Welford {
+        val nextCount = count + 1
         val delta = ms - meanMs
-        meanMs += delta / count
-        m2 += delta * (ms - meanMs)
+        val nextMean = meanMs + delta / nextCount
+        return Welford(
+            count = nextCount,
+            durationMs = durationMs + ms,
+            meanMs = nextMean,
+            m2 = m2 + delta * (ms - nextMean),
+        )
     }
 }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import wiretap.core.*
 import wiretap.data.*
+import wiretap.slf4j.core.*
 
 class ActivityTest {
     private val native = RecordingLogger()

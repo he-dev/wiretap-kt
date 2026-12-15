@@ -1,0 +1,13 @@
+plugins {
+    id("org.jetbrains.kotlin.jvm")
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+dependencies {
+    api(project(":wiretap-slf4j"))
+    api("io.reactivex.rxjava3:rxjava:3.1.12")
+    api("ch.qos.logback:logback-classic:1.6.8")
+}

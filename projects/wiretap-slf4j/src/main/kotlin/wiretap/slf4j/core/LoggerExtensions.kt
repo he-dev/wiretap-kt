@@ -1,4 +1,4 @@
-package wiretap.core
+package wiretap.slf4j.core
 
 import org.slf4j.Logger
 import wiretap.data.Fail

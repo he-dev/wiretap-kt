@@ -4,6 +4,7 @@ import kotlin.test.*
 import org.slf4j.event.Level
 import wiretap.core.*
 import wiretap.data.Activity
+import wiretap.slf4j.core.*
 
 class LoggingTest {
     private val native = RecordingLogger()
