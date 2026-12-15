@@ -2,8 +2,11 @@ package wiretap.core
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
+import wiretap.data.ActivityScope
 import wiretap.data.LogEventContext
 import wiretap.data.LogEventProperty
+import wiretap.data.LogEventProperty.Companion.Zombie
+import wiretap.data.LogEventPropertyNotFound
 import wiretap.data.coroutines.ActivityScopeAmbient
 import wiretap.data.coroutines.ActivityScopeContextElement
 
@@ -18,7 +21,7 @@ fun beginActivity(
     parentId: String? = null,
 ) = ActivityScope(
     about,
-    *properties,
+    properties.reduceOrNull(LogEventProperty::plus) ?: Zombie,
     traceId = traceId,
     parentId = parentId,
     push = ActivityScopeAmbient::push,
@@ -32,13 +35,21 @@ suspend fun <R> withActivity(
     parentId: String? = null,
     block: suspend CoroutineScope.(ActivityScope) -> R,
 ): R {
-    val activity = ActivityScope(about, *properties, traceId = traceId, parentId = parentId)
+    val chain = properties.reduceOrNull(LogEventProperty::plus) ?: Zombie
+    val activity = ActivityScope(about, chain, traceId = traceId, parentId = parentId)
     return withContext(ActivityScopeContextElement(activity)) { block(activity) }
 }
 
 /** Read [name] from the current event when the message is resolved. */
 fun wire(name: String, format: String? = null) =
-    LogEventProperty(name, format)
+    wire(name, format) {
+        val value = properties[name] ?: throw LogEventPropertyNotFound(name)
+        // A formatting error leaves the raw value usable with another format.
+        if (value.raw == null && value.error != null) {
+            throw value.error
+        }
+        value.raw
+    }
 
 /** Publish the raw value and apply [format] only to its message placeholder. */
 fun wire(field: Pair<String, Any?>, format: String? = null) =
@@ -48,6 +59,4 @@ fun wire(field: Pair<String, Any?>, format: String? = null) =
 fun wire(name: String, format: String? = null, getValue: LogEventContext.() -> Any?) =
     LogEventProperty(name, format, getValue)
 
-/** Change the message format while retaining the supplier and the linked properties. */
-fun LogEventProperty.format(pattern: String) =
-    LogEventProperty(name, pattern, getValue, previous)
+

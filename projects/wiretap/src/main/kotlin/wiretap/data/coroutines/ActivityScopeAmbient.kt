@@ -1,6 +1,6 @@
 package wiretap.data.coroutines
 
-import wiretap.core.ActivityScope
+import wiretap.data.ActivityScope
 
 object ActivityScopeAmbient {
     private val storage = ThreadLocal<ActivityScope?>()

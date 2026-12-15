@@ -1,16 +1,14 @@
-package wiretap.core
+package wiretap.data
 
-import wiretap.data.Activity
+import wiretap.core.wire
 import kotlin.time.TimeSource
-import wiretap.data.LogEventProperty
-import wiretap.data.Trace
-import wiretap.data.TraceW3C
+import wiretap.data.LogEventProperty.Companion.Zombie
 import wiretap.data.coroutines.ActivityScopeAmbient
 
 /** A timed operation with its own span and an immutable chain of inherited properties. */
 class ActivityScope internal constructor(
     val about: String,
-    vararg properties: LogEventProperty,
+    properties: LogEventProperty = Zombie,
     val parent: ActivityScope? = current(),
     traceId: String? = null,
     parentId: String? = null,
@@ -21,6 +19,7 @@ class ActivityScope internal constructor(
     }
 
     val depth: Int = (parent?.depth ?: -1) + 1
+
     // Sibling coroutines share this scope. Build the path once, only when requested.
     val path: List<String> by lazy {
         buildList {
@@ -43,20 +42,13 @@ class ActivityScope internal constructor(
     )
 
     // Each child shares its parent's tail and adds its own span and activity.
-    val properties: LogEventProperty
-
-    init {
-        var head = parent?.properties ?: LogEventProperty.Zombie
-        for (property in properties) {
-            head += property
-        }
-        this.properties = head +
-            wire(Activity.About.name to about) +
-            wire(Activity.Depth.name to depth) +
-            wire(Trace.Id.name to trace.id) +
-            wire(Trace.SpanId.name to trace.spanId) +
-            wire(Trace.ParentId.name to trace.parentId)
-    }
+    val properties: LogEventProperty =
+        (parent?.properties?.plus(properties) ?: properties) +
+                wire(Activity.About.name to about) +
+                wire(Activity.Depth.name to depth) +
+                wire(Trace.Id.name to trace.id) +
+                wire(Trace.SpanId.name to trace.spanId) +
+                wire(Trace.ParentId.name to trace.parentId)
 
     private val start = TimeSource.Monotonic.markNow()
     val elapsedMs: Long get() = start.elapsedNow().inWholeMilliseconds

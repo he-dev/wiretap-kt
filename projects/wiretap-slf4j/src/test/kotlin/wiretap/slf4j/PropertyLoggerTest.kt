@@ -89,7 +89,7 @@ class PropertyLoggerTest {
     @Test
     fun fluentBuilderUsesTheSameBinding() {
         logger.atInfo().addKeyValue("rows", 3).addArgument(wire("rows")).log("Read {}")
-        assertEquals(3, events.single().arguments.single())
+        assertEquals("3", events.single().arguments.single())
         assertEquals(3, events.single().keyValuePairs.single().value)
     }
 }

@@ -3,15 +3,15 @@ package wiretap.demo
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import wiretap.core.beginActivity
-import wiretap.core.format
 import wiretap.core.wire
 import wiretap.core.withActivity
 import wiretap.data.Activity
 import wiretap.data.Baseline
-import wiretap.slf4j.first
-import wiretap.slf4j.last
-import wiretap.slf4j.okay
-import wiretap.slf4j.wired
+import wiretap.data.withFormat
+import wiretap.core.first
+import wiretap.core.last
+import wiretap.core.okay
+import wiretap.core.wired
 
 private val logger = LoggerFactory.getLogger("wiretap.demo").wired
 
@@ -33,10 +33,10 @@ fun main() = runBlocking {
         logger.info("Imported {} rows in {} ms.", wire("rows" to 42), Activity.DurationMs)
 
         logger.info("Average for {} rows: {} ms.", wire("rows" to 42), wire("average_ms", format = "%.2f") {
-            val rows = properties["rows"] as Int
+            val rows = this["rows"] as Int
             elapsedMs?.toDouble()?.div(rows)
         })
 
-        logger.last.okay.info("Finished {} in {} ms.", Activity.About, Activity.DurationMs.format("%04d"))
+        logger.last.okay.info("Finished {} in {} ms.", Activity.About, Activity.DurationMs.withFormat("%04d"))
     }
 }

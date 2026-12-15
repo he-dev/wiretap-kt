@@ -1,24 +1,16 @@
-package wiretap.slf4j
+// Core also has a Wiring.kt in this package. The JVM needs distinct class names.
+@file:JvmName("Slf4jWiringKt")
+
+package wiretap.core
 
 import org.slf4j.Logger
-import wiretap.data.First
-import wiretap.data.Last
+import util.PropertyLogger
 import wiretap.data.LogEventProperty
 import wiretap.data.LogEventProperty.Companion.Zombie
-import wiretap.data.Okay
 
 /** Attach the current activity at log time, even when the logger is cached. */
 val Logger.wired: Logger
     get() = wire()
-
-val Logger.last: Logger
-    get() = wire(Last)
-
-val Logger.okay: Logger
-    get() = wire(Okay)
-
-val Logger.first: Logger
-    get() = wire(First)
 
 /** Add reusable fields to this logger. Later definitions of the same name win. */
 fun Logger.wire(vararg properties: LogEventProperty): Logger {
@@ -27,13 +19,22 @@ fun Logger.wire(vararg properties: LogEventProperty): Logger {
         return logger ?: PropertyLogger(this)
     }
 
+    // Extend the existing chain in declaration order so later definitions win.
     var head = logger?.lastProperty ?: Zombie
     for (property in properties) {
-        head += property
+        head = when (head) {
+            Zombie -> property
+            else -> head + property
+        }
     }
     return PropertyLogger(logger?.delegate ?: this, head)
 }
 
 // Require one pair so that wire() remains unambiguous.
-fun Logger.wire(first: Pair<String, Any?>, vararg rest: Pair<String, Any?>): Logger =
-    wire(LogEventProperty(first), *Array(rest.size) { LogEventProperty(rest[it]) })
+fun Logger.wire(first: Pair<String, Any?>, vararg rest: Pair<String, Any?>): Logger {
+    var properties = LogEventProperty(first)
+    for (field in rest) {
+        properties += LogEventProperty(field)
+    }
+    return wire(properties)
+}

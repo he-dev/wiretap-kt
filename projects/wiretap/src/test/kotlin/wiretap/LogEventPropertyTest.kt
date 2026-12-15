@@ -6,9 +6,36 @@ import wiretap.data.*
 import wiretap.data.LogEventProperty.Companion.Zombie
 import wiretap.util.contains
 import wiretap.util.get
+import wiretap.util.renderCatching
 import wiretap.util.set
 
 class LogEventPropertyTest {
+    @Test
+    fun onlyAbsentReferencesSignalMissingProperties() {
+        val rows = wire("rows")
+        val missing = assertFailsWith<LogEventPropertyNotFound> {
+            rows.getValue(LogEventContext())
+        }
+        assertEquals("rows", missing.propertyName)
+        assertNull(rows.getValue(LogEventContext(properties = mapOf("rows" to LogEventPropertyValue(null, "{rows?}")))))
+    }
+
+    @Test
+    fun renderingRetainsErrorsAndRawValues() {
+        val context = LogEventContext()
+        val failure = IllegalStateException("broken")
+        val (name, broken) = wire("rows") { throw failure }.renderCatching(context)
+        assertEquals("rows", name)
+        assertSame(failure, broken.error)
+        assertEquals("{rows!}", broken.formatted)
+        assertNull(broken.raw)
+
+        val (_, invalid) = wire("rows" to 42, "%.2f").renderCatching(context)
+        assertEquals(42, invalid.raw)
+        assertEquals("{rows!}", invalid.formatted)
+        assertIs<java.util.IllegalFormatException>(invalid.error)
+    }
+
     @Test
     fun contextOperatorsUseOnlyThePropertyName() {
         val context = mutableMapOf<String, Any?>()
@@ -29,9 +56,9 @@ class LogEventPropertyTest {
     fun formattingPreservesTheChainAndSupplier() {
         val event = ActivityEvent("custom")
         val linked = Baseline + event
-        val formatted = linked.format("%s")
+        val formatted = linked.withFormat("%s")
         assertEquals("activity.event", formatted.name)
-        assertEquals(event.value, LogEventContext().evaluate(formatted) { fail(it) })
+        assertEquals(event.value, formatted.getValue(LogEventContext()))
         assertSame(event.getValue, formatted.getValue)
         assertSame(Baseline, formatted.previous)
         assertEquals("%s", formatted.format)
@@ -44,7 +71,7 @@ class LogEventPropertyTest {
         val base = Baseline + First
         val success = base + LastEvent + Okay
         val failure = base + Fail
-        assertEquals(listOf("okay", "last", "first", "baseline"), success.map { LogEventContext().evaluate(it) { fail(it) } })
+        assertEquals(listOf("okay", "last", "first", "baseline"), success.map { it.getValue(LogEventContext()) })
         assertSame(base, success.previous?.previous)
         assertSame(base, failure.previous)
         assertNull(First.previous)
@@ -70,7 +97,7 @@ class LogEventPropertyTest {
         val combined = base + status
         assertSame(base, combined.previous?.previous)
         assertSame(LastEvent, status.previous)
-        assertEquals(setOf("last", "okay", 3, "baseline"), combined.map { LogEventContext().evaluate(it) { fail(it) } }.toSet())
+        assertEquals(setOf("last", "okay", 3, "baseline"), combined.map { it.getValue(LogEventContext()) }.toSet())
         assertSame(Zombie, (Zombie + status).previous?.previous)
         assertSame(base, (base + (Zombie + Okay)).previous)
     }

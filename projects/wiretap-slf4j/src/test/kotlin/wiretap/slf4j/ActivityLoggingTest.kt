@@ -53,7 +53,7 @@ class ActivityLoggingTest {
         assertEquals(listOf("a", "b", "a", "{file?}"), events.map { it.arguments.single() })
         assertTrue(events.all { it.fields["activity.event"] == "first" })
         assertEquals("okay", events.last().fields["activity.toast"])
-        assertFalse("file" in events.last().fields)
+        assertNull(events.last().fields.getValue("file"))
     }
 
     @Test
@@ -76,8 +76,8 @@ class ActivityLoggingTest {
             assertEquals("Imported {} rows in {} ms.", event.message)
             assertFalse("activity.elapsed_ms" in event.fields)
             assertEquals(42, event.fields["rows"])
-            assertIs<Long>(event.arguments[1])
-            assertEquals(event.arguments[1], event.fields["activity.duration_ms"])
+            val duration = assertIs<Long>(event.fields["activity.duration_ms"])
+            assertEquals(duration.toString(), event.arguments[1])
             assertEquals(listOf(activity.trace.id, "customers.csv"), events[2].arguments)
         }
     }

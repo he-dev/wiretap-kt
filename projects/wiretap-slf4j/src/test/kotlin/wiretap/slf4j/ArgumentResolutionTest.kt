@@ -19,11 +19,7 @@ class ArgumentResolutionTest {
         assertEquals(4, events.size)
         for (event in events) {
             assertEquals("{customer.name?}", event.arguments.single())
-            assertNull(event.fields["customer.name"])
-        }
-        assertFalse("customer.name" in events.first().fields)
-        for (event in events.drop(1)) {
-            assertTrue("customer.name" in event.fields)
+            assertNull(event.fields.getValue("customer.name"))
         }
     }
 
@@ -33,13 +29,13 @@ class ArgumentResolutionTest {
             logger.wire("rows" to 2).info("{} {} {} {}", wire("rows" to 3), wire("rows"), wire("rows" to 4), "end")
         }
         val event = events.single()
-        assertEquals(listOf(3, 3, 4, "end"), event.arguments)
+        assertEquals(listOf("3", "3", "4", "end"), event.arguments)
         assertEquals(4, event.keyValuePairs.single { it.key == "rows" }.value)
         logger.info("{} {}", wire("file" to "a"), wire("file"))
         assertEquals("a", events.last().arguments.last())
         assertEquals("a", events.last().fields["file"])
         logger.wire("rows" to 1).info("{} {}", wire("rows" to 2), wire("rows"))
-        assertEquals(listOf(2, 2), events.last().arguments)
+        assertEquals(listOf("2", "2"), events.last().arguments)
         assertEquals(2, events.last().fields["rows"])
     }
 
@@ -57,7 +53,7 @@ class ArgumentResolutionTest {
                 .log("{} {} {} {} {}")
         }
         val event = events.single()
-        assertEquals(listOf(4, "005", 5, "{rows?}", "{rows?}"), event.arguments)
+        assertEquals(listOf("4", "005", "5", "{rows?}", "{rows?}"), event.arguments)
         assertNull(event.keyValuePairs.single { it.key == "rows" }.value)
     }
 
@@ -73,7 +69,7 @@ class ArgumentResolutionTest {
             decorated.info("Next")
         }
         assertEquals(2, calls)
-        assertEquals(listOf(1, 1), events.first().arguments)
+        assertEquals(listOf("1", "1"), events.first().arguments)
         assertEquals(1, events.first().fields["batch"])
         assertEquals(2, events.last().fields["batch"])
         assertEquals("file-2", events.last().fields["file"])
@@ -97,6 +93,19 @@ class ArgumentResolutionTest {
     }
 
     @Test
+    fun composedChainsKeepTheNewestValueWhenAttached() {
+        val rows = wire("rows" to 1) + wire("rows" to 2)
+        beginActivity("outer", wire("rows" to 0)).use {
+            beginActivity("inner", rows).use {
+                logger.info("{}", wire("rows"))
+            }
+            logger.first.wire(rows).info("{}", wire("rows"))
+            logger.wire("rows" to 1, "rows" to 2).info("{}", wire("rows"))
+        }
+        assertEquals(listOf(2, 2, 2), events.map { it.fields["rows"] })
+    }
+
+    @Test
     fun overriddenSuppliersAreSkipped() {
         var calls = 0
         beginActivity("import", wire("rows") { ++calls }).use {
@@ -105,7 +114,7 @@ class ArgumentResolutionTest {
             decorated.atInfo().addKeyValue("rows", 4).addArgument(wire("rows")).log("{}")
         }
         assertEquals(0, calls)
-        assertEquals(listOf(3, 4), events.map { it.arguments.single() })
+        assertEquals(listOf("3", "4"), events.map { it.arguments.single() })
         assertEquals(listOf(3, 4), events.map { it.fields["rows"] })
     }
 
@@ -136,10 +145,41 @@ class ArgumentResolutionTest {
     }
 
     @Test
+    fun missingReferencePublishesNullAndKeepsStatementPrecedence() {
+        beginActivity("work", wire("rows" to 42)).use {
+            logger.wire(wire("rows")).info("{} {}", wire("rows"), wire("absent"))
+        }
+        val event = events.single()
+        assertEquals(listOf("{rows?}", "{absent?}"), event.arguments)
+        assertNull(event.fields.getValue("rows"))
+        assertNull(event.fields.getValue("absent"))
+    }
+
+    @Test
+    fun formattingFailureAllowsAnotherFormatOnTheSameRawValue() {
+        logger.info("{} {}", wire("rows" to 7, "%.2f"), wire("rows", "%03d"))
+        assertEquals(listOf("{rows!}", "007"), events.single().arguments)
+        assertEquals(7, events.single().fields["rows"])
+    }
+
+    @Test
+    fun failedFieldsStayFailedUntilRedefined() {
+        val broken = wire("rows") { throw NoSuchElementException("bad supplier") }
+        beginActivity("work", wire("rows" to 42)).use {
+            logger.wire(broken).info("{} {}", wire("rows"), wire("rows"))
+            logger.info("{} {} {} {}", broken, wire("rows"), wire("rows" to null), wire("rows"))
+        }
+        assertEquals(listOf("{rows!}", "{rows!}"), events.first().arguments)
+        assertEquals(listOf("{rows!}", "{rows!}", "{rows?}", "{rows?}"), events.last().arguments)
+        assertNull(events.first().fields.getValue("rows"))
+        assertNull(events.last().fields.getValue("rows"))
+    }
+
+    @Test
     fun supplierFailureStillEmitsTheEvent() {
         logger.info("Total {} EUR.", wire("amount", format = "%.2f") { error("failed") })
         val event = events.single()
-        assertEquals("{amount?}", event.arguments.single())
+        assertEquals("{amount!}", event.arguments.single())
         assertTrue("amount" in event.fields)
         assertNull(event.fields["amount"])
     }

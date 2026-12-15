@@ -4,6 +4,7 @@ import kotlin.test.*
 import kotlinx.coroutines.runBlocking
 import wiretap.core.*
 import wiretap.data.Activity
+import wiretap.data.withFormat
 
 class ActivityTimingTest {
     private val native = RecordingLogger()
@@ -13,12 +14,12 @@ class ActivityTimingTest {
     @Test
     fun formattedReferenceAndTimingAreStable() {
         beginActivity("import").use {
-            logger.last.okay.info("{} {}", Activity.DurationMs.format("%06d"), Activity.DurationMs)
+            logger.last.okay.info("{} {}", Activity.DurationMs.withFormat("%06d"), Activity.DurationMs)
         }
         val event = events.single()
         val ms = assertIs<Long>(event.fields["activity.duration_ms"])
         assertEquals(ms.toString().padStart(6, '0'), event.arguments[0])
-        assertEquals(ms, event.arguments[1])
+        assertEquals(ms.toString(), event.arguments[1])
         assertEquals("last", event.fields["activity.event"])
         assertEquals("okay", event.fields["activity.toast"])
         assertFalse("activity.elapsed_ms" in event.fields)
@@ -51,7 +52,7 @@ class ActivityTimingTest {
         assertEquals("tick", events[1].fields["activity.event"])
         assertIs<Long>(events[1].fields["activity.duration_ms"])
         assertNull(events[2].fields.getValue("activity.duration_ms"))
-        assertEquals(listOf(123L, 123L), events[3].arguments)
+        assertEquals(listOf("123", "123"), events[3].arguments)
         for (event in events.drop(1)) {
             assertFalse("activity.elapsed_ms" in event.fields)
         }
@@ -62,7 +63,7 @@ class ActivityTimingTest {
         beginActivity("import").use {
             logger.last.atInfo().addKeyValue("activity.duration_ms", -1L)
                 .addKeyValue("activity.elapsed_ms", null as Any?)
-                .addArgument(Activity.DurationMs.format("%03d"))
+                .addArgument(Activity.DurationMs.withFormat("%03d"))
                 .addArgument(Activity.ElapsedMs).log("{} {}")
         }
         val event = events.single()
@@ -70,7 +71,7 @@ class ActivityTimingTest {
         assertTrue(ms >= 0)
         assertEquals(ms, event.fields["activity.elapsed_ms"])
         assertEquals(ms.toString().padStart(3, '0'), event.arguments.first())
-        assertEquals(ms, event.arguments.last())
+        assertEquals(ms.toString(), event.arguments.last())
     }
 
     @Test
@@ -81,8 +82,8 @@ class ActivityTimingTest {
         }
         val first = events.first()
         val elapsed = assertIs<Long>(first.fields["activity.elapsed_ms"])
-        assertEquals(elapsed, first.arguments.first())
-        assertEquals(elapsed, first.arguments.last())
+        assertEquals(elapsed.toString(), first.arguments.first())
+        assertEquals(elapsed.toString(), first.arguments.last())
         assertEquals(elapsed, first.fields["activity.duration_ms"])
         assertTrue(assertIs<Long>(events.last().fields["activity.duration_ms"]) > elapsed)
         assertFalse("activity.elapsed_ms" in events.last().fields)

@@ -1,4 +1,4 @@
-package wiretap.slf4j
+package util
 
 import org.slf4j.Logger
 import org.slf4j.Marker
@@ -9,14 +9,15 @@ import org.slf4j.helpers.AbstractLogger
 import org.slf4j.helpers.Reporter
 import org.slf4j.spi.LoggingEventAware
 import org.slf4j.spi.LoggingEventBuilder
+import wiretap.data.ActivityScope
 import wiretap.data.Activity
 import wiretap.data.LogEventContext
-import wiretap.util.contains
-import wiretap.core.evaluate
-import wiretap.core.resolve
-import wiretap.util.set
 import wiretap.data.LogEventProperty
 import wiretap.data.LogEventProperty.Companion.Zombie
+import wiretap.data.LogEventPropertyValue
+import wiretap.util.contains
+import wiretap.util.renderCatching
+import kotlin.collections.iterator
 
 internal class PropertyLogger(
     val delegate: Logger,
@@ -72,51 +73,64 @@ internal class PropertyLogger(
         cause: Throwable?,
         keyValues: List<KeyValuePair>? = null,
     ) {
-        val fields = mutableMapOf<String, Any?>()
-        val context = LogEventContext(properties = fields)
+        val activity = ActivityScope.current()
+        val elapsedMs = activity?.elapsedMs
+        val values = mutableMapOf<String, LogEventPropertyValue>()
 
-        // SLF4J has already evaluated fluent values. The last entry for a key wins.
+        // All suppliers see the same clock reading and the values resolved so far.
+        val depth = activity?.depth
+        val path = activity?.path
+
+        // For duplicate SLF4J keys, the last fluent value wins.
         for (pair in keyValues.orEmpty()) {
-            fields[pair.key] = pair.value
-        }
-
-        // Each chain runs newest first. Skip references and shadowed suppliers,
-        // including those shadowed by an explicit null.
-        for (property in lastProperty) {
-            if (property.getValue != null && property !in fields) {
-                fields[property] = context.evaluate(property, Reporter::warn)
+            val property = LogEventProperty(pair.key to pair.value)
+            val (name, value) = property.renderCatching(LogEventContext(elapsedMs, depth, path, values))
+            values[name] = value
+            if (value.error != null) {
+                Reporter.warn("Wiretap could not render '$name': ${value.error}")
             }
         }
 
-        for (property in context.activity?.properties ?: Zombie) {
-            if (property.getValue != null && property !in fields) {
-                fields[property] = context.evaluate(property, Reporter::warn)
+        // Visit statement properties before activity properties, newest first in each.
+        for (property in sequenceOf(lastProperty, activity?.properties ?: Zombie).flatten()) {
+            // First property wins. Skip the supplier if a higher-priority source already set this key.
+            if (property in values) {
+                continue
+            }
+            val (name, value) = property.renderCatching(LogEventContext(elapsedMs, depth, path, values))
+            values[name] = value
+            if (value.error != null) {
+                Reporter.warn("Wiretap could not render '$name': ${value.error}")
             }
         }
 
-        // A later wire("rows") sees the raw value of an earlier wire("rows" to 5).
-        // Only the message gets the formatted value.
+        // Arguments can replace an earlier value or refer to it with a different format.
         for (argument in arguments.orEmpty()) {
-            val (value, property) = context.resolve(argument, Reporter::warn)
-            builder.addArgument(value)
-            if (property != null) {
-                fields += property
+            if (argument !is LogEventProperty) {
+                builder.addArgument(argument)
+                continue
             }
+            val (name, value) = argument.renderCatching(LogEventContext(elapsedMs, depth, path, values))
+            // A reference can carry the original failure. Warn only once for that exception.
+            if (value.error != null && value.error !== values[name]?.error) {
+                Reporter.warn("Wiretap could not render '$name': ${value.error}")
+            }
+            values[name] = value
+            builder.addArgument(value.formatted)
         }
 
-        // Duration suppresses automatic elapsed time. Explicit nulls count as supplied.
-        if (context.activity != null && Activity.DurationMs !in fields && Activity.ElapsedMs !in fields) {
-            fields[Activity.ElapsedMs] = context.elapsedMs
+        // Either timing key suppresses automatic elapsed time, even when its value is null.
+        if (activity != null && Activity.DurationMs !in values && Activity.ElapsedMs !in values) {
+            builder.addKeyValue(Activity.ElapsedMs.name, elapsedMs)
         }
 
-        // SLF4J appends duplicate keys, so give it each final key exactly once.
-        for ((key, value) in fields) {
-            builder.addKeyValue(key, value)
+        // SLF4J appends duplicates, so publish each final raw value just once.
+        for ((key, value) in values) {
+            builder.addKeyValue(key, value.raw)
         }
         if (cause != null) {
             builder.setCause(cause)
         }
-        // The delegate handles placeholder substitution and dispatch to the backend.
         builder.log(message)
     }
 }

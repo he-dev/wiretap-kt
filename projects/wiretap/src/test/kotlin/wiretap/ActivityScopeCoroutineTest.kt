@@ -3,7 +3,7 @@ package wiretap
 import java.util.concurrent.Executors
 import kotlin.test.*
 import kotlinx.coroutines.*
-import wiretap.core.ActivityScope
+import wiretap.data.ActivityScope
 import wiretap.core.beginActivity
 import wiretap.core.withActivity
 import wiretap.data.Benchmark
