@@ -24,7 +24,7 @@ fun beginActivity(
     properties.reduceOrNull(LogEventProperty::plus) ?: Zombie,
     traceId = traceId,
     parentId = parentId,
-    push = ActivityScopeAmbient::push,
+    pop = ActivityScopeAmbient::push,
 )
 
 /** Run [block] in a child activity and restore the previous scope on return, failure or cancellation. */

@@ -12,7 +12,7 @@ class ActivityScope internal constructor(
     val parent: ActivityScope? = current(),
     traceId: String? = null,
     parentId: String? = null,
-    push: ((ActivityScope) -> AutoCloseable)? = null,
+    pop: ((ActivityScope) -> AutoCloseable)? = null,
 ) : AutoCloseable {
     init {
         require(about.isNotBlank())
@@ -54,11 +54,11 @@ class ActivityScope internal constructor(
     val elapsedMs: Long get() = start.elapsedNow().inWholeMilliseconds
 
     // Push only after initialization. For withActivity each coroutine resume owns its own pop.
-    private var pop = push?.invoke(this)
+    private var pop = pop?.invoke(this)
 
     override fun close() {
-        pop?.close()
-        pop = null
+        this@ActivityScope.pop?.close()
+        this@ActivityScope.pop = null
     }
 
     companion object {
