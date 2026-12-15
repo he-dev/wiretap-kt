@@ -3,8 +3,8 @@ package wiretap.data
 class ActivityEvent(val value: String) :
     LogEventProperty("activity.event", getValue = { value })
 
-val First = ActivityEvent("first")
-val LastEvent = ActivityEvent("last")
-val Last = LastEvent + Activity.DurationMs
-val Beep = ActivityEvent("beep")
-val Tick = ActivityEvent("tick")
+val Veto = Activity.Final + ActivityEvent("veto")
+val Init = ActivityEvent("init")
+val Halt = Activity.Final + ActivityEvent("halt")
+val Fail = Activity.Final + ActivityEvent("fail")
+val Okay = Activity.Final + ActivityEvent("okay")

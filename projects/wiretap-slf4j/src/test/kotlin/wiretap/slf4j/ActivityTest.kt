@@ -1,0 +1,73 @@
+package wiretap.slf4j
+
+import kotlin.test.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import wiretap.core.*
+import wiretap.data.*
+
+class ActivityTest {
+    private val native = RecordingLogger()
+    private val logger = native.wired
+    private val events = native.events
+
+    @Test
+    fun activitySchema() {
+        beginActivity("AsCron", Baseline).use {
+            logger.init.info("start")
+            logger.info("progress")
+            logger.veto.wire(ActivityToast("disabled"), ActivityBranch("WhenDisabled")).info("skip")
+            logger.halt.info("stop")
+            logger.fail.warn("failed")
+            logger.okay.info("done")
+        }
+
+        val fields = events.map { it.fields }
+        assertTrue(fields.all { it["activity.about"] == "AsCron" && it["activity.story"] == "baseline" })
+        assertEquals(listOf("init", null, "veto", "halt", "fail", "okay"), fields.map { it["activity.event"] })
+        assertTrue(fields.take(2).all { "activity.final" !in it })
+        assertTrue(fields.drop(2).all { it["activity.final"] == true })
+        assertEquals("disabled", fields[2]["activity.toast"])
+        assertEquals("WhenDisabled", fields[2]["activity.branch"])
+        assertTrue(fields.filterNot { it["activity.event"] == "veto" }.all {
+            "activity.toast" !in it && "activity.branch" !in it
+        })
+    }
+
+    @Test
+    fun nestedActivitiesAndCachedLoggers() = runBlocking {
+        val cached = withActivity("import", Baseline, wire("file" to "a")) {
+            val cached = native.wired
+            cached.info("{}", wire("file"))
+            withActivity("validate", Internal, wire("file" to "b")) {
+                withContext(Dispatchers.Default) {
+                    cached.atInfo().addArgument(wire("file")).log("{}")
+                }
+            }
+            cached.info("{}", wire("file"))
+            cached
+        }
+        cached.info("Outside")
+
+        val fields = events.map { it.fields }
+        assertEquals(listOf("import", "validate", "import", null), fields.map { it["activity.about"] })
+        assertEquals(listOf("baseline", "internal", "baseline", null), fields.map { it["activity.story"] })
+        assertEquals(listOf("a", "b", "a"), events.take(3).map { it.arguments.single() })
+        assertEquals(fields[0].getValue("trace.span_id"), fields[1].getValue("trace.parent_id"))
+        assertTrue(fields.last().isEmpty())
+    }
+
+    @Test
+    fun activityTiming() {
+        beginActivity("import").use {
+            logger.info("Reading")
+            logger.okay.info("{} {}", Activity.DurationMs.withFormat("%06d"), Activity.DurationMs)
+        }
+        assertIs<Long>(events.first().fields["activity.elapsed_ms"])
+        val event = events.last()
+        val ms = assertIs<Long>(event.fields["activity.duration_ms"])
+        assertEquals(listOf(ms.toString().padStart(6, '0'), ms.toString()), event.arguments)
+        assertFalse("activity.elapsed_ms" in event.fields)
+    }
+}

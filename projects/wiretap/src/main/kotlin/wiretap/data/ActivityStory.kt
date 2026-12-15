@@ -6,4 +6,3 @@ class ActivityStory(val value: String) :
 val Baseline = ActivityStory("baseline")
 val Internal = ActivityStory("internal")
 val Metadata = ActivityStory("metadata")
-val Stranger = ActivityStory("stranger")

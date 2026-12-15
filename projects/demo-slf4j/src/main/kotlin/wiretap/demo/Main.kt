@@ -8,8 +8,7 @@ import wiretap.core.withActivity
 import wiretap.data.Activity
 import wiretap.data.Baseline
 import wiretap.data.withFormat
-import wiretap.core.first
-import wiretap.core.last
+import wiretap.core.init
 import wiretap.core.okay
 import wiretap.core.wired
 
@@ -22,7 +21,7 @@ fun main() = runBlocking {
     logger.info("Processing customer {}.", wire("customer.name"))
 
     withActivity("import", Baseline, wire("file" to "customers.csv")) {
-        logger.first.info("Reading {}.", wire("file"))
+        logger.init.info("Reading {}.", wire("file"))
 
         withActivity("validate") {
             logger.info("Checking {} at depth {}.", Activity.Path, Activity.Depth)
@@ -37,6 +36,6 @@ fun main() = runBlocking {
             elapsedMs?.toDouble()?.div(rows)
         })
 
-        logger.last.okay.info("Finished {} in {} ms.", Activity.About, Activity.DurationMs.withFormat("%04d"))
+        logger.okay.info("Finished {} in {} ms.", Activity.About, Activity.DurationMs.withFormat("%04d"))
     }
 }
