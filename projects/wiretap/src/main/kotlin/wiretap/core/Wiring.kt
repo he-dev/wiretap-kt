@@ -16,12 +16,12 @@ import wiretap.data.coroutines.ActivityScopeContextElement
  */
 fun beginActivity(
     about: String,
-    vararg properties: LogEventProperty,
+    vararg state: LogEventProperty,
     traceId: String? = null,
     parentId: String? = null,
 ) = ActivityScope(
     about,
-    properties.reduceOrNull(LogEventProperty::plus) ?: Zombie,
+    state.reduceOrNull(LogEventProperty::plus) ?: Zombie,
     traceId = traceId,
     parentId = parentId,
     pop = ActivityScopeAmbient::push,
@@ -30,12 +30,12 @@ fun beginActivity(
 /** Run [block] in a child activity and restore the previous scope on return, failure or cancellation. */
 suspend fun <R> withActivity(
     about: String,
-    vararg properties: LogEventProperty,
+    vararg state: LogEventProperty,
     traceId: String? = null,
     parentId: String? = null,
     block: suspend CoroutineScope.(ActivityScope) -> R,
 ): R {
-    val chain = properties.reduceOrNull(LogEventProperty::plus) ?: Zombie
+    val chain = state.reduceOrNull(LogEventProperty::plus) ?: Zombie
     val activity = ActivityScope(about, chain, traceId = traceId, parentId = parentId)
     return withContext(ActivityScopeContextElement(activity)) { block(activity) }
 }

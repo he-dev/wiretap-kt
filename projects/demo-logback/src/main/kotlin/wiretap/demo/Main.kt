@@ -11,7 +11,7 @@ import wiretap.data.withFormat
 import wiretap.slf4j.core.init
 import wiretap.slf4j.core.okay
 import wiretap.slf4j.core.wired
-import wiretap.logback.core.propertyOrDefault
+import wiretap.logback.core.propertyOrNull
 import wiretap.logback.core.rx
 import wiretap.logback.core.use
 
@@ -59,7 +59,7 @@ private fun demoLogback() {
 private fun importRows() {
     val subscription = logger.rx
         .filter { event ->
-            val number = event.propertyOrDefault<Int>("number")
+            val number = event.propertyOrNull<Int>("number")
             number != null && number % 2 == 0
         }
         .subscribe { event ->

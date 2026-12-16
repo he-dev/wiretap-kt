@@ -6,7 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
  * Return null for a missing key. Throw [ClassCastException] if the first matching
  * value has the wrong type, including null when [T] is non-nullable.
  */
-inline fun <reified T> ILoggingEvent.propertyOrDefault(name: String): T? {
+inline fun <reified T> ILoggingEvent.propertyOrNull(name: String): T? {
     val pair = keyValuePairs?.firstOrNull { it.key == name } ?: return null
     return checkedProperty<T>(name, pair.value)
 }

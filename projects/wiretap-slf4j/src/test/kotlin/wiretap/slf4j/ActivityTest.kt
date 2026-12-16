@@ -14,7 +14,7 @@ class ActivityTest {
     private val events = native.events
 
     @Test
-    fun activitySchema() {
+    fun marksFinalEventsAndPreservesCustomToastsAndBranches() {
         beginActivity("AsCron", Baseline).use {
             logger.init.info("start")
             logger.info("progress")
@@ -37,13 +37,14 @@ class ActivityTest {
     }
 
     @Test
-    fun nestedActivitiesAndCachedLoggers() = runBlocking {
+    fun resolvesCachedLoggerPropertiesInTheCurrentActivity() = runBlocking {
         val cached = withActivity("import", Baseline, wire("file" to "a")) {
             val cached = native.wired
             cached.info("{}", wire("file"))
-            withActivity("validate", Internal, wire("file" to "b")) {
+            withActivity("validate", wire("file" to "b")) {
                 withContext(Dispatchers.Default) {
-                    cached.atInfo().addArgument(wire("file")).log("{}")
+                    cached.info("{}", wire("file"))
+                    cached.wire(Internal).atInfo().addArgument(wire("file")).log("{}")
                 }
             }
             cached.info("{}", wire("file"))
@@ -52,15 +53,15 @@ class ActivityTest {
         cached.info("Outside")
 
         val fields = events.map { it.fields }
-        assertEquals(listOf("import", "validate", "import", null), fields.map { it["activity.about"] })
-        assertEquals(listOf("baseline", "internal", "baseline", null), fields.map { it["activity.story"] })
-        assertEquals(listOf("a", "b", "a"), events.take(3).map { it.arguments.single() })
+        assertEquals(listOf("import", "validate", "validate", "import", null), fields.map { it["activity.about"] })
+        assertEquals(listOf("baseline", "baseline", "internal", "baseline", null), fields.map { it["activity.story"] })
+        assertEquals(listOf("a", "b", "b", "a"), events.take(4).map { it.arguments.single() })
         assertEquals(fields[0].getValue("trace.span_id"), fields[1].getValue("trace.parent_id"))
         assertTrue(fields.last().isEmpty())
     }
 
     @Test
-    fun activityTiming() {
+    fun reportsElapsedTimeAndFormatsExplicitDuration() {
         beginActivity("import").use {
             logger.info("Reading")
             logger.okay.info("{} {}", Activity.DurationMs.withFormat("%06d"), Activity.DurationMs)

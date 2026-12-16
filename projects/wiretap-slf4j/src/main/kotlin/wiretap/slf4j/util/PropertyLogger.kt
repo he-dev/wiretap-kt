@@ -20,31 +20,30 @@ import wiretap.util.renderCatching
 import kotlin.collections.iterator
 
 internal class PropertyLogger(
-    val delegate: Logger,
-    // The newest node is the first one we visit. Zombie alone means the chain is empty.
-    val lastProperty: LogEventProperty = Zombie,
+    val logger: Logger,
+    val lastProperty: LogEventProperty,
 ) : AbstractLogger(), LoggingEventAware {
-    override fun getName() = delegate.name
+    override fun getName() = logger.name
     override fun getFullyQualifiedCallerName() = javaClass.name
 
-    override fun isTraceEnabled() = delegate.isTraceEnabled
-    override fun isDebugEnabled() = delegate.isDebugEnabled
-    override fun isInfoEnabled() = delegate.isInfoEnabled
-    override fun isWarnEnabled() = delegate.isWarnEnabled
-    override fun isErrorEnabled() = delegate.isErrorEnabled
+    override fun isTraceEnabled() = logger.isTraceEnabled
+    override fun isDebugEnabled() = logger.isDebugEnabled
+    override fun isInfoEnabled() = logger.isInfoEnabled
+    override fun isWarnEnabled() = logger.isWarnEnabled
+    override fun isErrorEnabled() = logger.isErrorEnabled
 
-    override fun isTraceEnabled(marker: Marker?) = delegate.isTraceEnabled(marker)
-    override fun isDebugEnabled(marker: Marker?) = delegate.isDebugEnabled(marker)
-    override fun isInfoEnabled(marker: Marker?) = delegate.isInfoEnabled(marker)
-    override fun isWarnEnabled(marker: Marker?) = delegate.isWarnEnabled(marker)
-    override fun isErrorEnabled(marker: Marker?) = delegate.isErrorEnabled(marker)
+    override fun isTraceEnabled(marker: Marker?) = logger.isTraceEnabled(marker)
+    override fun isDebugEnabled(marker: Marker?) = logger.isDebugEnabled(marker)
+    override fun isInfoEnabled(marker: Marker?) = logger.isInfoEnabled(marker)
+    override fun isWarnEnabled(marker: Marker?) = logger.isWarnEnabled(marker)
+    override fun isErrorEnabled(marker: Marker?) = logger.isErrorEnabled(marker)
 
     // SLF4J's default fluent builder calls log(event) on this decorator.
     // Forward its key-value pairs so wire("name") can resolve them before dispatch.
     override fun log(event: LoggingEvent) {
         // Build the outgoing event on the delegate. Using our own builder here
         // would send the completed event straight back into this method.
-        val builder = delegate.makeLoggingEventBuilder(event.level)
+        val builder = logger.makeLoggingEventBuilder(event.level)
         event.markers?.forEach { builder.addMarker(it) }
         emit(builder, event.message, event.argumentArray, event.throwable, event.keyValuePairs)
     }
@@ -58,7 +57,7 @@ internal class PropertyLogger(
         arguments: Array<out Any?>?,
         cause: Throwable?,
     ) {
-        val builder = delegate.makeLoggingEventBuilder(level)
+        val builder = logger.makeLoggingEventBuilder(level)
         if (marker != null) {
             builder.addMarker(marker)
         }
@@ -75,6 +74,8 @@ internal class PropertyLogger(
     ) {
         val activity = ActivityScope.current()
         val elapsedMs = activity?.elapsedMs
+
+        // meta: SLF4J appends duplicates, so we keep a map of what properties have already been added to ensure their uniqueness.
         val values = mutableMapOf<String, LogEventPropertyValue>()
 
         // All suppliers see the same clock reading and the values resolved so far.
@@ -91,9 +92,14 @@ internal class PropertyLogger(
             }
         }
 
-        // Visit statement properties before activity properties, newest first in each.
-        for (property in sequenceOf(lastProperty, activity?.properties ?: Zombie).flatten()) {
-            // First property wins. Skip the supplier if a higher-priority source already set this key.
+        val properties = sequenceOf(
+            lastProperty,
+            activity?.properties ?: Zombie,
+            activity?.state ?: Zombie,
+        ).flatten()
+
+        for (property in properties) {
+            // core: Properties are visited in descending priority. Suppress evaluating ones that have already been added.
             if (property in values) {
                 continue
             }
@@ -119,12 +125,11 @@ internal class PropertyLogger(
             builder.addArgument(value.formatted)
         }
 
-        // Either timing key suppresses automatic elapsed time, even when its value is null.
-        if (activity != null && Activity.DurationMs !in values && Activity.ElapsedMs !in values) {
+        // core: Add ElapsedMs to non-final events unless already present.
+        if (activity != null && Activity.Final !in values && Activity.ElapsedMs !in values) {
             builder.addKeyValue(Activity.ElapsedMs.name, elapsedMs)
         }
 
-        // SLF4J appends duplicates, so publish each final raw value just once.
         for ((key, value) in values) {
             builder.addKeyValue(key, value.raw)
         }

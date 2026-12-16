@@ -8,7 +8,7 @@ import wiretap.data.coroutines.ActivityScopeAmbient
 /** A timed operation with its own span and an immutable chain of inherited properties. */
 class ActivityScope internal constructor(
     val about: String,
-    properties: LogEventProperty = Zombie,
+    state: LogEventProperty = Zombie,
     val parent: ActivityScope? = current(),
     traceId: String? = null,
     parentId: String? = null,
@@ -41,14 +41,15 @@ class ActivityScope internal constructor(
         },
     )
 
-    // Each child shares its parent's tail and adds its own span and activity.
+    /** Caller-supplied state is the only chain shared with child scopes. */
+    val state: LogEventProperty = parent?.state?.plus(state) ?: state
+
     val properties: LogEventProperty =
-        (parent?.properties?.plus(properties) ?: properties) +
-                wire(Activity.About.name to about) +
-                wire(Activity.Depth.name to depth) +
-                wire(Trace.Id.name to trace.id) +
-                wire(Trace.SpanId.name to trace.spanId) +
-                wire(Trace.ParentId.name to trace.parentId)
+        wire(Activity.About.name to about) +
+        wire(Activity.Depth.name to depth) +
+        wire(Trace.Id.name to trace.id) +
+        wire(Trace.SpanId.name to trace.spanId) +
+        wire(Trace.ParentId.name to trace.parentId)
 
     private val start = TimeSource.Monotonic.markNow()
     val elapsedMs: Long get() = start.elapsedNow().inWholeMilliseconds

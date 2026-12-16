@@ -5,18 +5,18 @@ import wiretap.slf4j.util.PropertyLogger
 import wiretap.data.LogEventProperty
 import wiretap.data.LogEventProperty.Companion.Zombie
 
-/** Attach the current activity at log time, even when the logger is cached. */
+/** Enables Wiretap by initializing an empty [PropertyLogger]. */
 val Logger.wired: Logger
     get() = wire()
 
-/** Add reusable fields to this logger. Later definitions of the same name win. */
+/** Adds [LogEventProperty] to the current logger. */
 fun Logger.wire(vararg properties: LogEventProperty): Logger {
     val logger = this as? PropertyLogger
     if (properties.isEmpty()) {
-        return logger ?: PropertyLogger(this)
+        return logger ?: PropertyLogger(this, Zombie)
     }
 
-    // Extend the existing chain in declaration order so later definitions win.
+    // core: Extend the existing chain in declaration.
     var head = logger?.lastProperty ?: Zombie
     for (property in properties) {
         head = when (head) {
@@ -24,7 +24,7 @@ fun Logger.wire(vararg properties: LogEventProperty): Logger {
             else -> head + property
         }
     }
-    return PropertyLogger(logger?.delegate ?: this, head)
+    return PropertyLogger(logger?.logger ?: this, head)
 }
 
 // Require one pair so that wire() remains unambiguous.

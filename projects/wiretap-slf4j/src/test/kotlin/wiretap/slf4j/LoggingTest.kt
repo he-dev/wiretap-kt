@@ -12,7 +12,7 @@ class LoggingTest {
     private val events = native.events
 
     @Test
-    fun propertyResolution() {
+    fun resolvesPropertiesInPriorityOrder() {
         beginActivity("import", wire("rows" to 1)).use {
             val cached = logger.wire("rows" to 2)
             cached.atInfo().addKeyValue("rows", 3).addKeyValue("rows", 4)
@@ -26,7 +26,7 @@ class LoggingTest {
     }
 
     @Test
-    fun lazyEvaluation() {
+    fun doesNotEvaluatePropertiesOfDisabledLogLevels() {
         var calls = 0
         val cached = logger.wire(wire("batch") { ++calls })
         cached.debug("Disabled")
@@ -41,7 +41,7 @@ class LoggingTest {
     }
 
     @Test
-    fun formatting() {
+    fun preservesRawValuesWhenFormattingFails() {
         logger.info("{} {} {}", wire("amount" to 123.456, "%.2f"), wire("amount", "%d"), wire("amount", "%.1f"))
         val event = events.single()
         assertEquals(listOf("123.46", "{amount!}", "123.5"), event.arguments)
@@ -49,7 +49,7 @@ class LoggingTest {
     }
 
     @Test
-    fun missingAndBrokenProperties() {
+    fun distinguishesMissingValuesFromSupplierFailures() {
         val broken = wire("rows") { error("failed") }
         logger.info("{} {} {} {}", wire("missing"), wire("empty" to null), broken, wire("rows"))
         val event = events.single()
@@ -60,7 +60,7 @@ class LoggingTest {
     }
 
     @Test
-    fun eventContext() {
+    fun exposesActivityPathDepthAndEarlierFieldsToSuppliers() {
         beginActivity("import").use {
             beginActivity("validate").use {
                 logger.info("{} {} {}", Activity.Path, wire("rows" to 3), wire("double") { (this["rows"] as Int) * 2 })
@@ -73,7 +73,7 @@ class LoggingTest {
     }
 
     @Test
-    fun exceptionForwarding() {
+    fun forwardsTrailingExceptionsAndKeepsWrappedExceptionsAsData() {
         val cause = Exception("failed")
         logger.fail.warn("Import failed", cause)
         logger.info("Value {}", wire("failure" to cause))

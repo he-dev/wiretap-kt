@@ -6,7 +6,7 @@ import wiretap.data.ActivityScope
 
 class ActivityScopeTest {
     @Test
-    fun nestedActivitiesAndCleanup() {
+    fun restoresTheParentScopeAfterAnException() {
         assertNull(ActivityScope.current())
         beginActivity("outer").use { outer ->
             val inner = beginActivity("inner")
@@ -27,7 +27,7 @@ class ActivityScopeTest {
     }
 
     @Test
-    fun traceContinuation() {
+    fun continuesIncomingTracesAndRejectsInvalidIds() {
         val id = "a".repeat(32)
         val span = "b".repeat(16)
         beginActivity("outer").use {

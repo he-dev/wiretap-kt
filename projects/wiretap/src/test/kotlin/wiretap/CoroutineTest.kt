@@ -8,7 +8,7 @@ import wiretap.data.ActivityScope
 
 class CoroutineTest {
     @Test
-    fun concurrentActivities() = runBlocking {
+    fun isolatesSiblingActivitiesAcrossDispatcherSwitches() = runBlocking {
         Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { worker ->
             withActivity("outer") { outer ->
                 (1..8).map { index ->
@@ -31,7 +31,7 @@ class CoroutineTest {
     }
 
     @Test
-    fun cancellationAndFailure() = runBlocking {
+    fun restoresTheParentScopeAfterCancellationOrFailure() = runBlocking {
         withActivity("outer") { outer ->
             val job = launch(start = CoroutineStart.UNDISPATCHED) {
                 try {

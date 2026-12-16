@@ -6,7 +6,7 @@ import wiretap.data.Welford
 
 class BenchmarkTest {
     @Test
-    fun statistics() {
+    fun computesSampleStatisticsWithoutChangingEarlierSnapshots() {
         val empty = Welford()
         assertNull(empty.variance)
         assertEquals(0.0, empty.throughputMs)
@@ -23,7 +23,7 @@ class BenchmarkTest {
     }
 
     @Test
-    fun samples() {
+    fun countsEachSampleOnceAndGroupsLabelsIgnoringCase() {
         val stats = Benchmark()
         val sample = stats.measure()
         sample.countAs("ok")
