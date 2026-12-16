@@ -7,7 +7,6 @@ import wiretap.core.wire
 import wiretap.core.withActivity
 import wiretap.data.Activity
 import wiretap.data.Baseline
-import wiretap.data.withFormat
 import wiretap.slf4j.core.init
 import wiretap.slf4j.core.okay
 import wiretap.slf4j.core.wired
@@ -21,7 +20,7 @@ fun main() = runBlocking {
     demoLogback()
 
     beginActivity("invoice").use {
-        logger.info("Invoice total: {} EUR.", wire("amount" to 123.456, format = "%.2f"))
+        logger.info("Invoice total: {} EUR.", wire("amount" to 123.456).withFormat("%.2f"))
     }
     logger.info("Processing customer {}.", wire("customer.name"))
 
@@ -36,10 +35,10 @@ fun main() = runBlocking {
         }
         logger.info("Imported {} rows in {} ms.", wire("rows" to 42), Activity.DurationMs)
 
-        logger.info("Average for {} rows: {} ms.", wire("rows" to 42), wire("average_ms", format = "%.2f") {
+        logger.info("Average for {} rows: {} ms.", wire("rows" to 42), wire("average_ms") {
             val rows = this["rows"] as Int
             elapsedMs?.toDouble()?.div(rows)
-        })
+        }.withFormat("%.2f"))
 
         logger.okay.info("Finished {} in {} ms.", Activity.About, Activity.DurationMs.withFormat("%04d"))
     }

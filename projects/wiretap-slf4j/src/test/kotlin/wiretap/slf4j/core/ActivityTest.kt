@@ -1,4 +1,4 @@
-package wiretap.slf4j
+package wiretap.slf4j.core
 
 import kotlin.test.*
 import kotlinx.coroutines.Dispatchers
@@ -6,7 +6,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import wiretap.core.*
 import wiretap.data.*
-import wiretap.slf4j.core.*
+import wiretap.slf4j.RecordingLogger
+import wiretap.slf4j.fields
 
 class ActivityTest {
     private val native = RecordingLogger()

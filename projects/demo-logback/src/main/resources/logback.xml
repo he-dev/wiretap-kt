@@ -4,7 +4,23 @@
             <pattern>%d{HH:mm:ss.SSS} [%-5level] [%logger] %msg %kvp%n</pattern>
         </encoder>
     </appender>
+    <appender name="JsonFile" class="ch.qos.logback.core.FileAppender">
+        <file>C:/temp/wiretap-kt-logback.log</file>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <timeZone>UTC</timeZone>
+            <timestampPattern>yyyy-MM-dd'T'HH:mm:ss.SSSXXX</timestampPattern>
+            <includeKeyValuePairs>false</includeKeyValuePairs>
+            <provider class="wiretap.logback.util.PrettyJsonProvider"/>
+            <fieldNames>
+                <version>[ignore]</version>
+                <levelValue>[ignore]</levelValue>
+                <logger>logger</logger>
+                <thread>thread</thread>
+            </fieldNames>
+        </encoder>
+    </appender>
     <root level="INFO">
         <appender-ref ref="Console"/>
+        <appender-ref ref="JsonFile"/>
     </root>
 </configuration>

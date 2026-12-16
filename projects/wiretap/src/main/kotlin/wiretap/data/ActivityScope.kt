@@ -2,13 +2,12 @@ package wiretap.data
 
 import wiretap.core.wire
 import kotlin.time.TimeSource
-import wiretap.data.LogEventProperty.Companion.Zombie
 import wiretap.data.coroutines.ActivityScopeAmbient
 
 /** A timed operation with its own span and an immutable chain of inherited properties. */
 class ActivityScope internal constructor(
     val about: String,
-    state: LogEventProperty = Zombie,
+    state: LogEventProperty? = null,
     val parent: ActivityScope? = current(),
     traceId: String? = null,
     parentId: String? = null,
@@ -42,7 +41,7 @@ class ActivityScope internal constructor(
     )
 
     /** Caller-supplied state is the only chain shared with child scopes. */
-    val state: LogEventProperty = parent?.state?.plus(state) ?: state
+    val state: LogEventProperty? = if (state == null) parent?.state else parent?.state?.plus(state) ?: state
 
     val properties: LogEventProperty =
         wire(Activity.About.name to about) +

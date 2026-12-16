@@ -1,12 +1,11 @@
-package wiretap
+package wiretap.core
 
 import java.util.concurrent.Executors
 import kotlin.test.*
 import kotlinx.coroutines.*
-import wiretap.core.withActivity
 import wiretap.data.ActivityScope
 
-class CoroutineTest {
+class WithActivityTest {
     @Test
     fun isolatesSiblingActivitiesAcrossDispatcherSwitches() = runBlocking {
         Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { worker ->

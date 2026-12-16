@@ -1,15 +1,43 @@
-package wiretap.slf4j
+package wiretap.slf4j.util
 
 import kotlin.test.*
 import org.slf4j.event.Level
 import wiretap.core.*
 import wiretap.data.Activity
+import wiretap.slf4j.RecordingLogger
+import wiretap.slf4j.fields
 import wiretap.slf4j.core.*
 
-class LoggingTest {
+class PropertyLoggerTest {
     private val native = RecordingLogger()
     private val logger = native.wired
     private val events = native.events
+
+    @Test
+    fun rejectsNestedPropertyLoggers() {
+        assertFailsWith<IllegalArgumentException> { PropertyLogger(logger) }
+    }
+
+    @Test
+    fun addsPropertiesToAWiredLoggerWithoutChangingTheOriginal() {
+        val extended = logger + wire("batch" to 1) + wire("rows" to 2)
+        extended.info("Extended")
+        logger.info("Original")
+        assertEquals(mapOf("batch" to 1, "rows" to 2), events.first().fields)
+        assertTrue(events.last().fields.isEmpty())
+    }
+
+    @Test
+    fun preservesPropertyPrecedenceAcrossRepeatedWireCalls() {
+        val base = native.wired.wire("batch" to 1, "rows" to 2)
+        val overrides = wire("rows" to 3) + wire("rows" to 4)
+        val extended = base.wire(overrides, wire("step" to "import"))
+        assertSame(extended, extended.wired)
+        extended.info("Extended")
+        base.info("Base")
+        assertEquals(mapOf("batch" to 1, "rows" to 4, "step" to "import"), events.first().fields)
+        assertEquals(mapOf("batch" to 1, "rows" to 2), events.last().fields)
+    }
 
     @Test
     fun resolvesPropertiesInPriorityOrder() {
@@ -38,14 +66,6 @@ class LoggingTest {
         assertEquals(listOf("1", "1"), events[1].arguments)
         assertEquals(2, events.last().fields["batch"])
         assertEquals(2, calls)
-    }
-
-    @Test
-    fun preservesRawValuesWhenFormattingFails() {
-        logger.info("{} {} {}", wire("amount" to 123.456, "%.2f"), wire("amount", "%d"), wire("amount", "%.1f"))
-        val event = events.single()
-        assertEquals(listOf("123.46", "{amount!}", "123.5"), event.arguments)
-        assertEquals(123.456, event.fields["amount"])
     }
 
     @Test

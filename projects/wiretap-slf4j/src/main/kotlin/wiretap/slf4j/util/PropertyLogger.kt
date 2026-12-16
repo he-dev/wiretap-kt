@@ -9,22 +9,32 @@ import org.slf4j.helpers.AbstractLogger
 import org.slf4j.helpers.Reporter
 import org.slf4j.spi.LoggingEventAware
 import org.slf4j.spi.LoggingEventBuilder
+import wiretap.core.wire
 import wiretap.data.ActivityScope
 import wiretap.data.Activity
 import wiretap.data.LogEventContext
 import wiretap.data.LogEventProperty
-import wiretap.data.LogEventProperty.Companion.Zombie
 import wiretap.data.LogEventPropertyValue
 import wiretap.util.contains
 import wiretap.util.renderCatching
 import kotlin.collections.iterator
 
-internal class PropertyLogger(
-    val logger: Logger,
-    val lastProperty: LogEventProperty,
+class PropertyLogger(
+    private val logger: Logger,
+    private val lastProperty: LogEventProperty? = null,
 ) : AbstractLogger(), LoggingEventAware {
-    override fun getName() = logger.name
-    override fun getFullyQualifiedCallerName() = javaClass.name
+    init {
+        require(logger !is PropertyLogger) {
+            "PropertyLogger cannot wrap another PropertyLogger."
+        }
+    }
+
+    /** Returns a new logger whose added properties take precedence over existing ones. */
+    operator fun plus(property: LogEventProperty): PropertyLogger =
+        PropertyLogger(logger, lastProperty?.plus(property) ?: property)
+
+    override fun getName(): String? = logger.name
+    override fun getFullyQualifiedCallerName(): String = javaClass.name
 
     override fun isTraceEnabled() = logger.isTraceEnabled
     override fun isDebugEnabled() = logger.isDebugEnabled
@@ -84,7 +94,7 @@ internal class PropertyLogger(
 
         // For duplicate SLF4J keys, the last fluent value wins.
         for (pair in keyValues.orEmpty()) {
-            val property = LogEventProperty(pair.key to pair.value)
+            val property = wire(pair.key to pair.value)
             val (name, value) = property.renderCatching(LogEventContext(elapsedMs, depth, path, values))
             values[name] = value
             if (value.error != null) {
@@ -94,9 +104,9 @@ internal class PropertyLogger(
 
         val properties = sequenceOf(
             lastProperty,
-            activity?.properties ?: Zombie,
-            activity?.state ?: Zombie,
-        ).flatten()
+            activity?.properties,
+            activity?.state,
+        ).filterNotNull().flatten()
 
         for (property in properties) {
             // core: Properties are visited in descending priority. Suppress evaluating ones that have already been added.

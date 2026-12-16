@@ -10,6 +10,7 @@ kotlin {
 dependencies {
     implementation(project(":wiretap"))
     implementation(project(":wiretap-logback"))
+    runtimeOnly("net.logstash.logback:logstash-logback-encoder:9.0")
 }
 
 application {

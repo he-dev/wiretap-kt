@@ -4,10 +4,14 @@
         <Console name="Console" target="SYSTEM_OUT">
             <PatternLayout pattern="%d{HH:mm:ss.SSS} [%-5level] [%logger] %msg%notEmpty{ | about=%X{activity.about} depth=%X{activity.depth}}%notEmpty{ event=%X{activity.event}}%notEmpty{ rows=%X{rows}}%notEmpty{ amount=%X{amount}}%notEmpty{ duration_ms=%X{activity.duration_ms}}%n"/>
         </Console>
+        <File name="JsonFile" fileName="C:/temp/wiretap-kt-log4j2.log">
+            <JsonTemplateLayout/>
+        </File>
     </Appenders>
     <Loggers>
         <Root level="info">
             <AppenderRef ref="Console"/>
+            <AppenderRef ref="JsonFile"/>
         </Root>
     </Loggers>
 </Configuration>

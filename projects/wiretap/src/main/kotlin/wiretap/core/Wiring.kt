@@ -5,14 +5,12 @@ import kotlinx.coroutines.withContext
 import wiretap.data.ActivityScope
 import wiretap.data.LogEventContext
 import wiretap.data.LogEventProperty
-import wiretap.data.LogEventProperty.Companion.Zombie
 import wiretap.data.LogEventPropertyNotFound
 import wiretap.data.coroutines.ActivityScopeAmbient
 import wiretap.data.coroutines.ActivityScopeContextElement
 
 /**
- * Make this activity current immediately. Close it in finally or with Kotlin's use.
- * Stay on this thread and use [withActivity] instead if the block can suspend.
+ * Begins a new [ActivityScope] [about] the specified operation.
  */
 fun beginActivity(
     about: String,
@@ -21,13 +19,13 @@ fun beginActivity(
     parentId: String? = null,
 ) = ActivityScope(
     about,
-    state.reduceOrNull(LogEventProperty::plus) ?: Zombie,
+    state.reduceOrNull(LogEventProperty::plus),
     traceId = traceId,
     parentId = parentId,
     pop = ActivityScopeAmbient::push,
 )
 
-/** Run [block] in a child activity and restore the previous scope on return, failure or cancellation. */
+/** Begins a new suspended [ActivityScope] [about] the specified operation. */
 suspend fun <R> withActivity(
     about: String,
     vararg state: LogEventProperty,
@@ -35,28 +33,26 @@ suspend fun <R> withActivity(
     parentId: String? = null,
     block: suspend CoroutineScope.(ActivityScope) -> R,
 ): R {
-    val chain = state.reduceOrNull(LogEventProperty::plus) ?: Zombie
+    val chain = state.reduceOrNull(LogEventProperty::plus)
     val activity = ActivityScope(about, chain, traceId = traceId, parentId = parentId)
     return withContext(ActivityScopeContextElement(activity)) { block(activity) }
 }
 
-/** Read [name] from the current event when the message is resolved. */
-fun wire(name: String, format: String? = null) =
-    wire(name, format) {
-        val value = properties[name] ?: throw LogEventPropertyNotFound(name)
-        // A formatting error leaves the raw value usable with another format.
-        if (value.raw == null && value.error != null) {
-            throw value.error
-        }
-        value.raw
+/** Creates a reference to a property of the current event. */
+fun wire(name: String) = wire(name) {
+    val value = properties[name] ?: throw LogEventPropertyNotFound(name)
+    // A formatting error leaves the raw value usable with another format.
+    if (value.raw == null && value.error != null) {
+        throw value.error
     }
+    value.raw
+}
 
-/** Publish the raw value and apply [format] only to its message placeholder. */
-fun wire(field: Pair<String, Any?>, format: String? = null) =
-    LogEventProperty(field, format)
+/** Creates a property with a constant value. */
+fun wire(field: Pair<String, Any?>) = LogEventProperty(field.first, getValue = { field.second })
 
-/** Compute the field when an enabled statement needs it. */
-fun wire(name: String, format: String? = null, getValue: LogEventContext.() -> Any?) =
-    LogEventProperty(name, format, getValue)
+/** Creates a property whose value is computed when an enabled statement needs it. */
+fun wire(name: String, getValue: LogEventContext.() -> Any?) =
+    LogEventProperty(name, getValue = getValue)
 
 

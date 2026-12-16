@@ -1,9 +1,8 @@
 package wiretap.data
 
-
 /**
- * A single field or the newest node of a property chain.
- * Iteration follows [previous] from newest to oldest, stopping before [Zombie].
+ * Represents a single field or the newest node of a property chain.
+ * Iteration follows [previous] from newest to oldest.
  */
 open class LogEventProperty(
     val name: String,
@@ -12,42 +11,27 @@ open class LogEventProperty(
     val previous: LogEventProperty? = null,
 ) : Iterable<LogEventProperty> {
 
-    // A constant uses the same path as a supplier, including an explicit null.
-    constructor(field: Pair<String, Any?>, format: String? = null) :
-            this(field.first, format, { field.second })
-
-    // Only the shared root is empty. Standalone properties still yield themselves.
-    override fun iterator(): Iterator<LogEventProperty> =
-        generateSequence(this) { it.previous }
-            .takeWhile { it !== Zombie }
-            .iterator()
-
-    // A composed chain must have the same precedence as adding its properties one at a time.
-    operator fun plus(property: LogEventProperty): LogEventProperty =
-        when (property) {
-            Zombie -> this
-            else -> when (property.previous) {
-                // One new node shares the entire left chain. Predefined properties stay reusable.
-                null, Zombie -> LogEventProperty(property.name, property.format, property.getValue, this)
-                else -> {
-                    // Prepend oldest first so the newest definition still wins.
-                    var head = this
-                    for (node in property.toList().asReversed()) {
-                        head = LogEventProperty(node.name, node.format, node.getValue, head)
-                    }
-                    head
-                }
-            }
-        }
-
-    companion object {
-        val Zombie = LogEventProperty("zombie", getValue = { null })
+    /**
+     * Returns a copy that applies [pattern] to the message placeholder and preserves the raw value.
+     * @throws IllegalStateException if this property has a predecessor.
+     */
+    fun withFormat(pattern: String): LogEventProperty {
+        check(previous == null) { "Only a single property can be formatted. Apply withFormat before combining properties." }
+        return LogEventProperty(name, pattern, getValue)
     }
-}
 
-/** Change the message format while retaining the supplier and the linked properties. */
-fun LogEventProperty.withFormat(pattern: String) =
-    LogEventProperty(name, pattern, getValue, previous)
+    override fun iterator(): Iterator<LogEventProperty> =
+        generateSequence(this) { it.previous }.iterator()
+
+    /** Returns a new [LogEventProperty] with [property] appended at the end by oldest first to maintain their order. */
+    operator fun plus(property: LogEventProperty): LogEventProperty =
+        LogEventProperty(
+            property.name,
+            property.format,
+            property.getValue,
+            property.previous?.let { this + it } ?: this,
+        )
+}
 
 data class LogEventPropertyValue(
     val raw: Any?,

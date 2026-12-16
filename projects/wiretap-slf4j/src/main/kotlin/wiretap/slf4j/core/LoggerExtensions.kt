@@ -1,23 +1,23 @@
 package wiretap.slf4j.core
 
-import org.slf4j.Logger
 import wiretap.data.Fail
 import wiretap.data.Halt
 import wiretap.data.Init
 import wiretap.data.Okay
 import wiretap.data.Veto
+import wiretap.slf4j.util.PropertyLogger
 
-val Logger.veto: Logger
-    get() = wire(Veto)
+val PropertyLogger.veto: PropertyLogger
+    get() = this + Veto
 
-val Logger.init: Logger
-    get() = wire(Init)
+val PropertyLogger.init: PropertyLogger
+    get() = this + Init
 
-val Logger.halt: Logger
-    get() = wire(Halt)
+val PropertyLogger.halt: PropertyLogger
+    get() = this + Halt
 
-val Logger.fail: Logger
-    get() = wire(Fail)
+val PropertyLogger.fail: PropertyLogger
+    get() = this + Fail
 
-val Logger.okay: Logger
-    get() = wire(Okay)
+val PropertyLogger.okay: PropertyLogger
+    get() = this + Okay
