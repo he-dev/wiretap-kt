@@ -1,22 +1,23 @@
 package wiretap.util
 
 import java.util.Locale
-import wiretap.data.LogEventPropertyNotFound
 import wiretap.data.LogEventContext
 import wiretap.data.LogEventProperty
 import wiretap.data.LogEventPropertyValue
 
-fun LogEventProperty.renderCatching(context: LogEventContext): Pair<String, LogEventPropertyValue> {
+fun LogEventProperty.renderCatching(
+    context: LogEventContext,
+    onError: (String, Exception) -> Unit,
+): Pair<String, LogEventPropertyValue> {
     val raw = try {
         getValue(context)
-    } catch (error: LogEventPropertyNotFound) {
-        return name to LogEventPropertyValue.missing(name)
     } catch (error: Exception) {
-        return name to LogEventPropertyValue.invalid(name, null, error)
+        onError(name, error)
+        return name to LogEventPropertyValue.Invalid(name, null, error)
     }
 
     if (raw == null) {
-        return name to LogEventPropertyValue.missing(name)
+        return name to LogEventPropertyValue.Missing(name)
     }
 
     val formatted = try {
@@ -25,7 +26,8 @@ fun LogEventProperty.renderCatching(context: LogEventContext): Pair<String, LogE
             else -> String.format(Locale.ROOT, format, raw)
         }
     } catch (error: Exception) {
-        return name to LogEventPropertyValue.invalid(name, raw, error)
+        onError(name, error)
+        return name to LogEventPropertyValue.Invalid(name, raw, error)
     }
-    return name to LogEventPropertyValue(raw, formatted)
+    return name to LogEventPropertyValue.Rendered(raw, formatted)
 }

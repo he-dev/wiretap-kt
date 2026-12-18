@@ -15,7 +15,7 @@ class ActivityTest {
     private val events = native.events
 
     @Test
-    fun marksFinalEventsAndPreservesCustomToastsAndBranches() {
+    fun preservesEventCodesAndCustomToastsAndBranches() {
         beginActivity("AsCron", Baseline).use {
             logger.init.info("start")
             logger.info("progress")
@@ -28,13 +28,44 @@ class ActivityTest {
         val fields = events.map { it.fields }
         assertTrue(fields.all { it["activity.about"] == "AsCron" && it["activity.story"] == "baseline" })
         assertEquals(listOf("init", null, "veto", "halt", "fail", "okay"), fields.map { it["activity.event"] })
-        assertTrue(fields.take(2).all { "activity.final" !in it })
-        assertTrue(fields.drop(2).all { it["activity.final"] == true })
         assertEquals("disabled", fields[2]["activity.toast"])
         assertEquals("WhenDisabled", fields[2]["activity.branch"])
         assertTrue(fields.filterNot { it["activity.event"] == "veto" }.all {
             "activity.toast" !in it && "activity.branch" !in it
         })
+    }
+
+    @Test
+    fun marksEndedEventsWithStatusAndDuration() {
+        for ((ending, code) in listOf(Veto to "veto", Halt to "halt", Fail to "fail", Okay to "okay")) {
+            beginActivity("import").use {
+                logger.init.info("Starting")
+                logger.wire(ending).info("Finished")
+            }
+            val record = events.last().fields
+            assertEquals(code, record["activity.event"])
+            assertEquals("ended", record["activity.status"])
+            assertTrue(assertIs<Long>(record["activity.duration_ms"]) >= 0)
+            assertFalse("activity.elapsed_ms" in record)
+        }
+    }
+
+    @Test
+    fun selectsDurationByStatusIndependentlyOfTheEventCode() {
+        beginActivity("import").use {
+            logger.init.info("Starting")
+            logger.wire(ActivityEvent("okay"), ActivityStatus("in-progress")).info("Step succeeded")
+            logger.wire(ActivityEvent("cancelled"), Ended).info("Cancelled")
+        }
+
+        val (started, progress, cancelled) = events.map { it.fields }
+        assertEquals("init", started["activity.event"])
+        assertFalse("activity.status" in started)
+        val elapsed = assertIs<Long>(progress["activity.elapsed_ms"])
+        assertTrue(elapsed >= 0)
+        assertFalse("activity.duration_ms" in progress)
+        assertTrue(assertIs<Long>(cancelled["activity.duration_ms"]) >= elapsed)
+        assertFalse("activity.elapsed_ms" in cancelled)
     }
 
     @Test

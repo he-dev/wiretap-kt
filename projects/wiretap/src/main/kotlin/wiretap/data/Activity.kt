@@ -8,7 +8,7 @@ object Activity {
     val Depth = wire("activity.depth")
     val Path = wire("activity.path") { path }
     val Event = wire("activity.event")
-    val Final = wire("activity.final" to true)
+    val Status = wire("activity.status")
     val Story = wire("activity.story")
     val Branch = wire("activity.branch")
     val Toast = wire("activity.toast")

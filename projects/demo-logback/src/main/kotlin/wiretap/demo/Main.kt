@@ -1,5 +1,6 @@
 package wiretap.demo
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import wiretap.core.beginActivity
@@ -9,16 +10,23 @@ import wiretap.data.Activity
 import wiretap.data.Baseline
 import wiretap.slf4j.core.init
 import wiretap.slf4j.core.okay
+import wiretap.slf4j.core.veto
 import wiretap.slf4j.core.wired
 import wiretap.logback.core.propertyOrNull
 import wiretap.logback.core.rx
 import wiretap.logback.core.use
+import wiretap.logback.data.IntelObserver
 
-private val logger = LoggerFactory.getLogger("wiretap.demo").wired
+private const val LOGGER_NAME = "wiretap.demo"
+private val logger = LoggerFactory.getLogger(LOGGER_NAME).wired
 
 fun main() = runBlocking {
-    demoLogback()
+    demoBasics()
+    demoSubscriptions()
+    demoIntel()
+}
 
+private suspend fun demoBasics() {
     beginActivity("invoice").use {
         logger.info("Invoice total: {} EUR.", wire("amount" to 123.456).withFormat("%.2f"))
     }
@@ -44,7 +52,7 @@ fun main() = runBlocking {
     }
 }
 
-private fun demoLogback() {
+private fun demoSubscriptions() {
     logger.rx.subscribe { event ->
         println("Outer [${event.loggerName}] ${event.formattedMessage}")
     }.use {
@@ -76,4 +84,29 @@ private fun importRows() {
     } finally {
         subscription.dispose()
     }
+}
+
+private suspend fun demoIntel() {
+    val intel = IntelObserver(LOGGER_NAME, "ImportFile")
+    logger.rx.subscribe(intel).use {
+        withActivity("ImportBatch") {
+            for (filename in listOf("orders.csv", "notes.txt", "customers.csv")) {
+                withActivity("ImportFile", wire("filename" to filename)) {
+                    if (filename.endsWith(".csv")) {
+                        logger.init.info("Importing {}.", wire("filename"))
+                        delay(10)
+                        logger.okay.info("Imported {}.", wire("filename"))
+                    } else {
+                        logger.veto.info("Skipping {}.", wire("filename"))
+                    }
+                }
+            }
+            logger.okay.info("Batch complete.")
+        }
+    }
+
+    println(
+        "Files: ${intel.total.count}, imported: ${intel["okay"].count}, " +
+            "skipped: ${intel["veto"].count}, mean: ${"%.2f".format(intel.total.meanMs)} ms"
+    )
 }

@@ -2,10 +2,10 @@ package wiretap.data
 
 import kotlin.test.*
 
-class BenchmarkTest {
+class IntelTest {
     @Test
     fun countsEachSampleOnceAndGroupsLabelsIgnoringCase() {
-        val stats = Benchmark()
+        val stats = Intel()
         val sample = stats.measure()
         sample.countAs("ok")
         assertFailsWith<IllegalStateException> { sample.countAs("bad") }

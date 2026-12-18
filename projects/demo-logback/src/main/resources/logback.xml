@@ -9,6 +9,7 @@
         <encoder class="net.logstash.logback.encoder.LogstashEncoder">
             <timeZone>UTC</timeZone>
             <timestampPattern>yyyy-MM-dd'T'HH:mm:ss.SSSXXX</timestampPattern>
+            <!-- core: Disables default serialization so that the PrettyJsonProvider can add true JSON objects. -->
             <includeKeyValuePairs>false</includeKeyValuePairs>
             <provider class="wiretap.logback.util.PrettyJsonProvider"/>
             <fieldNames>

@@ -33,13 +33,28 @@ open class LogEventProperty(
         )
 }
 
-data class LogEventPropertyValue(
-    val raw: Any?,
-    val formatted: String,
-    val error: Throwable? = null,
-) {
-    companion object {
-        fun missing(name: String) = LogEventPropertyValue(null, "{$name?}")
-        fun invalid(name: String, raw: Any?, error: Throwable) = LogEventPropertyValue(raw, "{$name!}", error)
+sealed interface LogEventPropertyValue {
+    val raw: Any?
+    val formatted: String
+
+    /** Represents a successfully rendered property with its raw and formatted values. */
+    data class Rendered(
+        override val raw: Any,
+        override val formatted: String,
+    ) : LogEventPropertyValue
+
+    /** Represents a missing or null property, indicated by a trailing question mark, e.g. `{customer.id?}`. */
+    data class Missing(val name: String) : LogEventPropertyValue {
+        override val raw = null
+        override val formatted = "{$name?}"
+    }
+
+    /** Represents a rendering failure, indicated by an exclamation mark followed by the exception type, e.g. `{customer.id!NumberFormatException}`. */
+    data class Invalid(
+        val name: String,
+        override val raw: Any?,
+        val error: Exception,
+    ) : LogEventPropertyValue {
+        override val formatted = "{$name!${error.javaClass.simpleName}}"
     }
 }

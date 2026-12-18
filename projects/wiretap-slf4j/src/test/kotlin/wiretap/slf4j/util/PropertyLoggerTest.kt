@@ -73,7 +73,7 @@ class PropertyLoggerTest {
         val broken = wire("rows") { error("failed") }
         logger.info("{} {} {} {}", wire("missing"), wire("empty" to null), broken, wire("rows"))
         val event = events.single()
-        assertEquals(listOf("{missing?}", "{empty?}", "{rows!}", "{rows!}"), event.arguments)
+        assertEquals(listOf("{missing?}", "{empty?}", "{rows!IllegalStateException}", "{rows?}"), event.arguments)
         for (key in listOf("missing", "empty", "rows")) {
             assertNull(event.fields.getValue(key))
         }

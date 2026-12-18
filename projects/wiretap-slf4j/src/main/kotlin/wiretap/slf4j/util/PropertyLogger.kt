@@ -12,6 +12,7 @@ import org.slf4j.spi.LoggingEventBuilder
 import wiretap.core.wire
 import wiretap.data.ActivityScope
 import wiretap.data.Activity
+import wiretap.data.Ended
 import wiretap.data.LogEventContext
 import wiretap.data.LogEventProperty
 import wiretap.data.LogEventPropertyValue
@@ -89,55 +90,55 @@ class PropertyLogger(
         val values = mutableMapOf<String, LogEventPropertyValue>()
 
         // All suppliers see the same clock reading and the values resolved so far.
-        val depth = activity?.depth
-        val path = activity?.path
+        val context = LogEventContext(elapsedMs, activity?.depth, activity?.path, values)
 
-        // For duplicate SLF4J keys, the last fluent value wins.
-        for (pair in keyValues.orEmpty()) {
-            val property = wire(pair.key to pair.value)
-            val (name, value) = property.renderCatching(LogEventContext(elapsedMs, depth, path, values))
-            values[name] = value
-            if (value.error != null) {
-                Reporter.warn("Wiretap could not render '$name': ${value.error}")
-            }
+        val onError = { name: String, error: Exception ->
+            Reporter.warn("Wiretap could not render '$name': $error")
         }
 
-        val properties = sequenceOf(
-            lastProperty,
-            activity?.properties,
-            activity?.state,
-        ).filterNotNull().flatten()
+        // note: For duplicate SLF4J keys, the last fluent value wins.
+        for (pair in keyValues.orEmpty()) {
+            values += wire(pair.key to pair.value).renderCatching(context, onError)
+        }
+
+        val properties = sequenceOf(lastProperty, activity?.properties, activity?.state)
+            .filterNotNull()
+            .flatten()
 
         for (property in properties) {
             // core: Properties are visited in descending priority. Suppress evaluating ones that have already been added.
-            if (property in values) {
-                continue
-            }
-            val (name, value) = property.renderCatching(LogEventContext(elapsedMs, depth, path, values))
-            values[name] = value
-            if (value.error != null) {
-                Reporter.warn("Wiretap could not render '$name': ${value.error}")
+            if (property !in values) {
+                values += property.renderCatching(context, onError)
             }
         }
 
-        // Arguments can replace an earlier value or refer to it with a different format.
         for (argument in arguments.orEmpty()) {
-            if (argument !is LogEventProperty) {
-                builder.addArgument(argument)
-                continue
+            when (argument) {
+                is LogEventProperty -> {
+                    val (name, value) = argument.renderCatching(context, onError)
+                    builder.addArgument(value.formatted)
+
+                    // core: Updates the property if some idiot decides to give it a new value later via arguments.
+                    // logger.wire("amount" to 100).info("Amount: {}", wire("amount" to 200))
+                    values[name] = value
+                }
+
+                else -> builder.addArgument(argument)
             }
-            val (name, value) = argument.renderCatching(LogEventContext(elapsedMs, depth, path, values))
-            // A reference can carry the original failure. Warn only once for that exception.
-            if (value.error != null && value.error !== values[name]?.error) {
-                Reporter.warn("Wiretap could not render '$name': ${value.error}")
-            }
-            values[name] = value
-            builder.addArgument(value.formatted)
         }
 
-        // core: Add ElapsedMs to non-final events unless already present.
-        if (activity != null && Activity.Final !in values && Activity.ElapsedMs !in values) {
-            builder.addKeyValue(Activity.ElapsedMs.name, elapsedMs)
+        if (elapsedMs != null) {
+            val timing = if (context[Activity.Status] == Ended.value) {
+                Activity.DurationMs
+            } else {
+                Activity.ElapsedMs
+            }
+
+            // note: SLF4J allows duplicate keys. Keep the explicit value so the event contains only one value for this key.
+            // TODO: Consider an option to prevent callers from overriding built-in activity properties.
+            if (timing !in values) {
+                builder.addKeyValue(timing.name, elapsedMs)
+            }
         }
 
         for ((key, value) in values) {

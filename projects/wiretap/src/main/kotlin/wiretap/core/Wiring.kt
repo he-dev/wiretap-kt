@@ -5,7 +5,6 @@ import kotlinx.coroutines.withContext
 import wiretap.data.ActivityScope
 import wiretap.data.LogEventContext
 import wiretap.data.LogEventProperty
-import wiretap.data.LogEventPropertyNotFound
 import wiretap.data.coroutines.ActivityScopeAmbient
 import wiretap.data.coroutines.ActivityScopeContextElement
 
@@ -39,14 +38,7 @@ suspend fun <R> withActivity(
 }
 
 /** Creates a reference to a property of the current event. */
-fun wire(name: String) = wire(name) {
-    val value = properties[name] ?: throw LogEventPropertyNotFound(name)
-    // A formatting error leaves the raw value usable with another format.
-    if (value.raw == null && value.error != null) {
-        throw value.error
-    }
-    value.raw
-}
+fun wire(name: String) = wire(name) { this[name] }
 
 /** Creates a property with a constant value. */
 fun wire(field: Pair<String, Any?>) = LogEventProperty(field.first, getValue = { field.second })

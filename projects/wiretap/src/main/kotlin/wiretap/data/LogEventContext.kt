@@ -8,5 +8,6 @@ data class LogEventContext(
     val properties: Map<String, LogEventPropertyValue> = emptyMap(),
 ) {
     operator fun get(name: String): Any? = properties[name]?.raw
+    operator fun get(property: LogEventProperty): Any? = this[property.name]
     operator fun contains(name: String): Boolean = name in properties
 }

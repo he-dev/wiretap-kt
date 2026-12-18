@@ -3,7 +3,7 @@ package wiretap.data
 import kotlin.time.TimeSource
 import kotlin.time.DurationUnit
 
-class Benchmark {
+open class Intel {
     private val labels = sortedMapOf<String, Welford>(String.CASE_INSENSITIVE_ORDER)
     private var accumulated = Welford()
 
@@ -29,14 +29,14 @@ class Benchmark {
     inline fun <R> measure(block: Sample.() -> R): R = measure().use { it.block() }
 
     @Synchronized
-    private fun record(label: String?, ms: Double) {
-        accumulated += ms
+    fun countItem(label: String?, durationMs: Double) {
+        accumulated += durationMs
         if (label != null) {
-            labels[label] = (labels[label] ?: Welford()) + ms
+            labels[label] = (labels[label] ?: Welford()) + durationMs
         }
     }
 
-    class Sample internal constructor(private val benchmark: Benchmark) : AutoCloseable {
+    class Sample internal constructor(private val intel: Intel) : AutoCloseable {
         private val start = TimeSource.Monotonic.markNow()
         private var label: String? = null
         private var closed = false
@@ -54,7 +54,7 @@ class Benchmark {
                 return
             }
             closed = true
-            benchmark.record(label, start.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
+            intel.countItem(label, start.elapsedNow().toDouble(DurationUnit.MILLISECONDS))
         }
     }
 }
