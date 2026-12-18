@@ -1,6 +1,6 @@
 package wiretap.data
 
-/** Activity values are fixed for the event. Properties reflect values resolved so far. */
+/** Provides fixed activity values for the event and the properties resolved so far. */
 data class LogEventContext(
     val elapsedMs: Long? = null,
     val depth: Int? = null,

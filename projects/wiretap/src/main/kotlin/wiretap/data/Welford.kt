@@ -2,7 +2,7 @@ package wiretap.data
 
 import kotlin.math.sqrt
 
-/** Immutable snapshot of sample statistics. Durations are measured in milliseconds. */
+/** Represents an immutable snapshot of sample statistics with durations in milliseconds. */
 data class Welford(
     val count: Long = 0L,
     val durationMs: Double = 0.0,

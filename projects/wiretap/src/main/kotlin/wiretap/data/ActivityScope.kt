@@ -4,7 +4,7 @@ import wiretap.core.wire
 import kotlin.time.TimeSource
 import wiretap.data.coroutines.ActivityScopeAmbient
 
-/** A timed operation with its own span and an immutable chain of inherited properties. */
+/** Represents a timed operation with its own span and an immutable chain of inherited properties. */
 class ActivityScope internal constructor(
     val about: String,
     state: LogEventProperty? = null,
@@ -40,7 +40,7 @@ class ActivityScope internal constructor(
         },
     )
 
-    /** Caller-supplied state is the only chain shared with child scopes. */
+    /** Holds the chain of caller-supplied properties shared with child scopes. */
     val state: LogEventProperty? = if (state == null) parent?.state else parent?.state?.plus(state) ?: state
 
     val properties: LogEventProperty =

@@ -1,10 +1,11 @@
 package wiretap.slf4j.core
 
-import wiretap.data.Fail
-import wiretap.data.Halt
-import wiretap.data.Init
-import wiretap.data.Okay
 import wiretap.data.Veto
+import wiretap.data.Init
+import wiretap.data.Halt
+import wiretap.data.Fail
+import wiretap.data.Okay
+
 import wiretap.slf4j.util.PropertyLogger
 
 val PropertyLogger.veto: PropertyLogger

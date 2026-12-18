@@ -4,7 +4,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.ThreadContextElement
 import wiretap.data.ActivityScope
 
-/** Install the captured activity on resume and restore the thread’s previous activity on suspension. */
+/** Installs the captured activity on resume and restores the thread’s previous activity on suspension. */
 internal class ActivityScopeContextElement(
     private val activity: ActivityScope,
 ) : ThreadContextElement<AutoCloseable> {

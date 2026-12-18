@@ -16,7 +16,6 @@ import wiretap.data.Ended
 import wiretap.data.LogEventContext
 import wiretap.data.LogEventProperty
 import wiretap.data.LogEventPropertyValue
-import wiretap.util.contains
 import wiretap.util.renderCatching
 import kotlin.collections.iterator
 
@@ -26,7 +25,7 @@ class PropertyLogger(
 ) : AbstractLogger(), LoggingEventAware {
     init {
         require(logger !is PropertyLogger) {
-            "PropertyLogger cannot wrap another PropertyLogger."
+            "PropertyLogger cannot wrap another PropertyLogger. This is most likely cause by using .wired multiple times."
         }
     }
 
@@ -148,5 +147,11 @@ class PropertyLogger(
             builder.setCause(cause)
         }
         builder.log(message)
+    }
+
+    private companion object {
+        /** Checks whether the map already contains the specified property by name. */
+        operator fun Map<String, Any?>.contains(property: LogEventProperty): Boolean =
+            property.name in this
     }
 }

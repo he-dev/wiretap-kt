@@ -2,7 +2,7 @@ package wiretap.data
 
 import wiretap.core.wire
 
-/** Identifiers of the current trace and span. */
+/** Provides identifiers for the current trace and span. */
 object Trace {
     val Id = wire("trace.id")
     val SpanId = wire("trace.span_id")

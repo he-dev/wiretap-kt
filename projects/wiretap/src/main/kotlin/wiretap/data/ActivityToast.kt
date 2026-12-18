@@ -1,5 +1,5 @@
 package wiretap.data
 
-/** Allows to attach code-like information about why certain event occurred. */
+/** Attaches a code that indicates why an activity event occurred. */
 class ActivityToast(val value: String) :
     LogEventProperty("activity.toast", getValue = { value })

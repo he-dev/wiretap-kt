@@ -10,7 +10,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
- * Observe events that reach Logback's root logger, regardless of the receiver's name.
+ * Returns an observable that emits events reaching Logback's root logger, regardless of the receiver's name.
  * Each subscription attaches its own appender and removes it on disposal.
  *
  * Background reading
@@ -103,7 +103,7 @@ val Logger.rx: Observable<ILoggingEvent>
     }
 
 /**
- * Dispose this subscription when [block] returns or throws.
+ * Disposes this subscription when [block] returns or throws.
  */
 inline fun <R> Disposable.use(block: () -> R): R = try {
     block()

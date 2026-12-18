@@ -10,7 +10,7 @@ import org.apache.logging.log4j.core.appender.AbstractAppender
 import org.apache.logging.log4j.core.config.Property
 import org.slf4j.Logger
 
-/** Each subscription observes all events reaching the Log4j2 root, across threads. */
+/** Returns an observable that emits all events reaching the Log4j 2 root logger across threads. */
 val Logger.rx: Observable<LogEvent>
     get() = Observable.create { emitter ->
         if (emitter.isDisposed) return@create
@@ -32,7 +32,7 @@ val Logger.rx: Observable<LogEvent>
         }
     }
 
-/** Dispose a lambda subscription or a DisposableObserver returned by subscribeWith. */
+/** Disposes a lambda subscription or a DisposableObserver returned by subscribeWith when [block] returns or throws. */
 inline fun <R> Disposable.use(block: () -> R): R = try {
     block()
 } finally {

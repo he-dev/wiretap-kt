@@ -3,7 +3,7 @@ package wiretap.logback.core
 import ch.qos.logback.classic.spi.ILoggingEvent
 
 /**
- * Return null for a missing key. Throw [ClassCastException] if the first matching
+ * Returns null for a missing key. Throws [ClassCastException] if the first matching
  * value has the wrong type, including null when [T] is non-nullable.
  */
 inline fun <reified T> ILoggingEvent.propertyOrNull(name: String): T? {
@@ -12,7 +12,7 @@ inline fun <reified T> ILoggingEvent.propertyOrNull(name: String): T? {
 }
 
 /**
- * Throw [NoSuchElementException] for a missing key and [ClassCastException] if
+ * Throws [NoSuchElementException] for a missing key and [ClassCastException] if
  * the first matching value has the wrong type. A stored null requires a nullable [T].
  */
 inline fun <reified T> ILoggingEvent.property(name: String): T {

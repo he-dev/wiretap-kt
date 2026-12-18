@@ -14,13 +14,13 @@ class IntelObserver(
     private val activityName: String,
 ) : Intel(), Consumer<ILoggingEvent> {
     override fun accept(event: ILoggingEvent) {
-        if (event.loggerName != loggerName ||
-            event.propertyOrNull<String?>(Activity.About.name) != activityName ||
-            event.propertyOrNull<String?>(Activity.Status.name) != Ended.value
-        ) return
-
-        val label = event.property<String>(Activity.Event.name)
-        val durationMs = event.property<Long>(Activity.DurationMs.name)
-        countItem(label, durationMs.toDouble())
+        if (event.loggerName == loggerName &&
+            event.propertyOrNull<String?>(Activity.About.name) == activityName &&
+            event.propertyOrNull<String?>(Activity.Status.name) == Ended.value
+        ) {
+            val label = event.property<String>(Activity.Event.name)
+            val durationMs = event.property<Long>(Activity.DurationMs.name)
+            countItem(label, durationMs.toDouble())
+        }
     }
 }

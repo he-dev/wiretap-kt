@@ -2,7 +2,7 @@ package wiretap.data
 
 import wiretap.core.wire
 
-/** Activity fields available to log statements and scope definitions. */
+/** Provides activity fields for log statements and scope definitions. */
 object Activity {
     val About = wire("activity.about")
     val Depth = wire("activity.depth")
