@@ -1,8 +1,12 @@
+// https://plugins.gradle.org/plugin/com.vanniktech.maven.publish
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 
 plugins {
+    // https://plugins.gradle.org/plugin/org.jetbrains.kotlin.jvm
     id("org.jetbrains.kotlin.jvm") version "2.2.21" apply false
+    // https://plugins.gradle.org/plugin/org.jetbrains.dokka
     id("org.jetbrains.dokka") version "2.3.1" apply false
+    // https://plugins.gradle.org/plugin/com.vanniktech.maven.publish
     id("com.vanniktech.maven.publish") version "0.37.0" apply false
 }
 
