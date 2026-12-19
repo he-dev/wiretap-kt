@@ -1,0 +1,10 @@
+name: Hello Maven Central
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Select a release branch to publish."
