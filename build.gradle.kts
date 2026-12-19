@@ -11,17 +11,13 @@ plugins {
 }
 
 allprojects {
-    // TODO: Confirm this namespace is verified in the Central Portal.
     group = "io.github.he-dev"
-    // TODO: Review the development version. Supply -PreleaseVersion=0.1.0 for a release.
-    version = providers.gradleProperty("releaseVersion").getOrElse("0.1.0-SNAPSHOT")
+    //version = providers.gradleProperty("releaseVersion").getOrElse("0.1.0-SNAPSHOT")
+    version = "14.2.0"
 }
 
-// TODO: Confirm the project URL and Git repository used in all four POMs.
 val repository = "github.com/he-dev/wiretap-kt"
-// TODO: Confirm the GitHub account to credit.
 val developerId = "he-dev"
-// TODO: Choose the name to display in the published POMs.
 val developerName = "he-dev"
 
 // Configures this project's documentation, signing and POM metadata for publication to Maven Central.
@@ -45,8 +41,6 @@ fun Project.configureMavenPublishing(displayName: String, summary: String) {
         // finds the same extension by type and applies the settings below to it.
         // https://docs.gradle.org/current/kotlin-dsl/gradle/org.gradle.kotlin.dsl/configure.html#:~:text=Looks%20for%20the%20extension%20of%20the%20specified%20type
         extensions.configure<MavenPublishBaseExtension> {
-            // TODO: Configure the Central token and signing key outside the repository.
-            // https://vanniktech.github.io/gradle-maven-publish-plugin/central/#secrets
 
             // Register Maven Central as an upload destination. The mavenCentral() declaration in
             // settings.gradle.kts only tells Gradle where to download dependencies.
@@ -65,7 +59,6 @@ fun Project.configureMavenPublishing(displayName: String, summary: String) {
                 description.set(summary)
                 url.set("https://$repository")
                 licenses {
-                    // TODO: Confirm the license matches LICENSE before publishing.
                     license {
                         name.set("MIT License")
                         url.set("https://opensource.org/licenses/MIT")
@@ -91,8 +84,10 @@ fun Project.configureMavenPublishing(displayName: String, summary: String) {
     }
 }
 
-// TODO: Review each artifact's display name and description. Gradle project names are the artifact IDs.
+// Artifact's display name and description. Gradle project names are the artifact IDs.
 project(":wiretap").configureMavenPublishing("Wiretap", "Structured logging and activity tracking for Kotlin/JVM")
 project(":wiretap-slf4j").configureMavenPublishing("Wiretap SLF4J", "SLF4J integration for Wiretap")
 project(":wiretap-logback").configureMavenPublishing("Wiretap Logback", "Logback integration for Wiretap")
-project(":wiretap-log4j2").configureMavenPublishing("Wiretap Log4j 2", "Log4j 2 integration for Wiretap")
+
+// todo: not supported yet; maybe never; its strigified values suck;
+//project(":wiretap-log4j2").configureMavenPublishing("Wiretap Log4j 2", "Log4j 2 integration for Wiretap")
