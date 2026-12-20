@@ -5,6 +5,7 @@ class ActivityEvent(val value: String) :
 
 val Veto = ActivityEvent("veto") + Ended
 val Init = ActivityEvent("init")
+val Tick = ActivityEvent("tick")
 val Halt = ActivityEvent("halt") + Ended
 val Fail = ActivityEvent("fail") + Ended
 val Okay = ActivityEvent("okay") + Ended

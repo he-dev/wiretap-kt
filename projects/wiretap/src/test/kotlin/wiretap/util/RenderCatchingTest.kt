@@ -28,13 +28,32 @@ class RenderCatchingTest {
     }
 
     @Test
+    fun rendersNullReturnedByASupplier() {
+        val property = wire("middle_name") { null }
+        val (_, value) = property.renderCatching(LogEventContext()) { _, error -> fail("Unexpected error", error) }
+
+        assertEquals(LogEventPropertyValue.Rendered(null, "null"), value)
+    }
+
+    @Test
+    fun reportsNoSuchElementExceptionFromASupplierAsAnEvaluationError() {
+        val property = wire("customer") { emptyList<String>().first() }
+        val errors = mutableListOf<Exception>()
+        val (_, value) = property.renderCatching(LogEventContext()) { _, error -> errors += error }
+
+        assertIs<LogEventPropertyValue.EvaluationError>(value)
+        assertIs<NoSuchElementException>(value.error)
+        assertSame(value.error, errors.single())
+    }
+
+    @Test
     fun reportsSupplierFailuresOnceAndRetainsTheException() {
         val failure = NumberFormatException("invalid id")
         val property = wire("customer.id") { throw failure }
         val errors = mutableListOf<Pair<String, Exception>>()
         val (_, value) = property.renderCatching(LogEventContext()) { name, error -> errors += name to error }
 
-        assertEquals(LogEventPropertyValue.Invalid("customer.id", null, failure), value)
+        assertEquals(LogEventPropertyValue.EvaluationError("customer.id", failure), value)
         assertEquals("{customer.id!NumberFormatException}", value.formatted)
         val (name, error) = errors.single()
         assertEquals("customer.id", name)
@@ -47,9 +66,9 @@ class RenderCatchingTest {
         val errors = mutableListOf<Pair<String, Exception>>()
         val (_, value) = property.renderCatching(LogEventContext()) { name, error -> errors += name to error }
 
-        assertIs<LogEventPropertyValue.Invalid>(value)
+        assertIs<LogEventPropertyValue.FormattingError>(value)
         assertEquals(123.456, value.raw)
-        assertEquals("{amount!IllegalFormatConversionException}", value.formatted)
+        assertEquals("{amount:IllegalFormatConversionException}", value.formatted)
         assertIs<IllegalFormatConversionException>(value.error)
         val (name, error) = errors.single()
         assertEquals("amount", name)

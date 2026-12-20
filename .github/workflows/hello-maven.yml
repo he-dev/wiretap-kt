@@ -1,12 +1,12 @@
 name: Hello Maven Central
 
 on:
-  workflow_dispatch:
-    inputs:
-      releaseVersion:
-        description: 'Version to publish to Maven Central (e.g. 0.1.0)'
-        required: true
-        type: string
+  workflow_dispatch: { }
+#    inputs:
+#      releaseVersion:
+#        description: 'Version to publish to Maven Central (e.g. 0.1.0)'
+#        required: true
+#        type: string
 
 permissions:
   contents: read
@@ -14,8 +14,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      ORG_GRADLE_PROJECT_releaseVersion: ${{ inputs.releaseVersion }}
+#    env:
+#      ORG_GRADLE_PROJECT_releaseVersion: ${{ inputs.releaseVersion }}
 
     steps:
       - name: Checkout

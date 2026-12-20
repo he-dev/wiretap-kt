@@ -19,19 +19,19 @@ import wiretap.data.LogEventPropertyValue
 import wiretap.util.renderCatching
 import kotlin.collections.iterator
 
-class PropertyLogger(
+class WiredLogger(
     private val logger: Logger,
     private val lastProperty: LogEventProperty? = null,
 ) : AbstractLogger(), LoggingEventAware {
     init {
-        require(logger !is PropertyLogger) {
-            "PropertyLogger cannot wrap another PropertyLogger. This is most likely cause by using .wired multiple times."
+        require(logger !is WiredLogger) {
+            "WiredLogger cannot wrap another WiredLogger. Use .wired to reuse the existing wrapper."
         }
     }
 
     /** Returns a new logger whose added properties take precedence over existing ones. */
-    operator fun plus(property: LogEventProperty): PropertyLogger =
-        PropertyLogger(logger, lastProperty?.plus(property) ?: property)
+    operator fun plus(property: LogEventProperty): WiredLogger =
+        WiredLogger(logger, lastProperty?.plus(property) ?: property)
 
     override fun getName(): String? = logger.name
     override fun getFullyQualifiedCallerName(): String = javaClass.name
@@ -92,7 +92,7 @@ class PropertyLogger(
         val context = LogEventContext(elapsedMs, activity?.depth, activity?.path, values)
 
         val onError = { name: String, error: Exception ->
-            Reporter.warn("Wiretap could not render '$name': $error")
+            Reporter.error("Wiretap could not render '$name': ${error.message}", error)
         }
 
         // note: For duplicate SLF4J keys, the last fluent value wins.

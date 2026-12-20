@@ -8,8 +8,8 @@ import wiretap.data.Intel
 import wiretap.logback.core.property
 import wiretap.logback.core.propertyOrNull
 
-/** Groups durations by event for ended activities matching both names. */
-class IntelObserver(
+/** Records activity durations by event. */
+class ActivityIntel(
     private val loggerName: String,
     private val activityName: String,
 ) : Intel(), Consumer<ILoggingEvent> {

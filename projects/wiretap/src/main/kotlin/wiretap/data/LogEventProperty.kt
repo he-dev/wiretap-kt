@@ -37,24 +37,33 @@ sealed interface LogEventPropertyValue {
     val raw: Any?
     val formatted: String
 
-    /** Represents a successfully rendered property with its raw and formatted values. */
+    /** Represents a successfully rendered property, including one whose raw value is null. */
     data class Rendered(
-        override val raw: Any,
+        override val raw: Any?,
         override val formatted: String,
     ) : LogEventPropertyValue
 
-    /** Represents a missing or null property, indicated by a trailing question mark, e.g. `{customer.id?}`. */
+    /** Represents a missing property, indicated by a trailing question mark, e.g. `{customer.id?}`. */
     data class Missing(val name: String) : LogEventPropertyValue {
         override val raw = null
         override val formatted = "{$name?}"
     }
 
-    /** Represents a rendering failure, indicated by an exclamation mark followed by the exception type, e.g. `{customer.id!NumberFormatException}`. */
-    data class Invalid(
+    /** Represents an evaluation failure, indicated by an exclamation mark followed by the exception type, e.g. `{customer.id!NumberFormatException}`. */
+    data class EvaluationError(
+        val name: String,
+        val error: Exception,
+    ) : LogEventPropertyValue {
+        override val raw = null
+        override val formatted = "{$name!${error.javaClass.simpleName}}"
+    }
+
+    /** Preserves the raw value after a formatting failure and marks the exception type with a colon, e.g. `{amount:IllegalFormatConversionException}`. */
+    data class FormattingError(
         val name: String,
         override val raw: Any?,
         val error: Exception,
     ) : LogEventPropertyValue {
-        override val formatted = "{$name!${error.javaClass.simpleName}}"
+        override val formatted = "{$name:${error.javaClass.simpleName}}"
     }
 }

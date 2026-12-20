@@ -2,6 +2,10 @@ package wiretap.logback.core
 
 import ch.qos.logback.classic.spi.ILoggingEvent
 
+/** Returns true if the key is present, even when its value is null. */
+fun ILoggingEvent.propertyExists(name: String): Boolean =
+    keyValuePairs?.any { it.key == name } == true
+
 /**
  * Returns null for a missing key. Throws [ClassCastException] if the first matching
  * value has the wrong type, including null when [T] is non-nullable.
@@ -30,6 +34,3 @@ internal inline fun <reified T> ILoggingEvent.requireSameType(name: String, valu
     throw ClassCastException("Property '$name' expected $expected, got $actual in [$loggerName] $formattedMessage")
 }
 
-/** Returns true if the key is present, even when its value is null. */
-fun ILoggingEvent.propertyExists(name: String): Boolean =
-    keyValuePairs?.any { it.key == name } == true

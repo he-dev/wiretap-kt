@@ -8,14 +8,14 @@ import wiretap.slf4j.RecordingLogger
 import wiretap.slf4j.fields
 import wiretap.slf4j.core.*
 
-class PropertyLoggerTest {
+class WiredLoggerTest {
     private val native = RecordingLogger()
     private val logger = native.wired
     private val events = native.events
 
     @Test
-    fun rejectsNestedPropertyLoggers() {
-        assertFailsWith<IllegalArgumentException> { PropertyLogger(logger) }
+    fun rejectsNestedWiredLoggers() {
+        assertFailsWith<IllegalArgumentException> { WiredLogger(logger) }
     }
 
     @Test
@@ -69,11 +69,20 @@ class PropertyLoggerTest {
     }
 
     @Test
+    fun distinguishesRepeatedMissingReferencesFromExplicitNulls() {
+        logger.info("{} {} {} {}", wire("missing"), wire("missing"), wire("empty" to null), wire("empty"))
+        val event = events.single()
+        assertEquals(listOf("{missing?}", "{missing?}", "null", "null"), event.arguments)
+        assertNull(event.fields.getValue("missing"))
+        assertNull(event.fields.getValue("empty"))
+    }
+
+    @Test
     fun distinguishesMissingValuesFromSupplierFailures() {
         val broken = wire("rows") { error("failed") }
         logger.info("{} {} {} {}", wire("missing"), wire("empty" to null), broken, wire("rows"))
         val event = events.single()
-        assertEquals(listOf("{missing?}", "{empty?}", "{rows!IllegalStateException}", "{rows?}"), event.arguments)
+        assertEquals(listOf("{missing?}", "null", "{rows!IllegalStateException}", "null"), event.arguments)
         for (key in listOf("missing", "empty", "rows")) {
             assertNull(event.fields.getValue(key))
         }

@@ -4,20 +4,20 @@ import java.util.Locale
 import wiretap.data.LogEventContext
 import wiretap.data.LogEventProperty
 import wiretap.data.LogEventPropertyValue
+import wiretap.data.Exceptions
 
+/** Renders null values, marks missing references silently and reports evaluation or formatting failures to [onError]. */
 fun LogEventProperty.renderCatching(
     context: LogEventContext,
     onError: (String, Exception) -> Unit,
 ): Pair<String, LogEventPropertyValue> {
     val raw = try {
         getValue(context)
+    } catch (_: Exceptions) {
+        return name to LogEventPropertyValue.Missing(name)
     } catch (error: Exception) {
         onError(name, error)
-        return name to LogEventPropertyValue.Invalid(name, null, error)
-    }
-
-    if (raw == null) {
-        return name to LogEventPropertyValue.Missing(name)
+        return name to LogEventPropertyValue.EvaluationError(name, error)
     }
 
     val formatted = try {
@@ -27,7 +27,8 @@ fun LogEventProperty.renderCatching(
         }
     } catch (error: Exception) {
         onError(name, error)
-        return name to LogEventPropertyValue.Invalid(name, raw, error)
+        return name to LogEventPropertyValue.FormattingError(name, raw, error)
     }
+
     return name to LogEventPropertyValue.Rendered(raw, formatted)
 }

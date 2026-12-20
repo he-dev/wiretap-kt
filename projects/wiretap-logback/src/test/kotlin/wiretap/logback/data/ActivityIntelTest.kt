@@ -11,12 +11,12 @@ import wiretap.slf4j.core.okay
 import wiretap.slf4j.core.veto
 import wiretap.slf4j.core.wired
 
-class IntelObserverTest {
+class ActivityIntelTest {
     @Test
     fun groupsEndedActivitiesByEventForTheSelectedLoggerAndActivity() {
         val logger = LoggerFactory.getLogger("import").wired
         val other = LoggerFactory.getLogger("import.other").wired
-        val intel = IntelObserver("import", "ImportFile")
+        val intel = ActivityIntel("import", "ImportFile")
 
         logger.rx.subscribe(intel).use {
             beginActivity("ImportBatch").use {
